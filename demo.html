@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE v2 – bản demo app điện thoại cho diễn đàn NTCM, để trình ban quản trị.
+  Toàn bộ là DỮ LIỆU MẪU, không lấy từ diễn đàn. Không lưu gì, tải lại là về ban đầu.
+  3 phương án trang chủ, đổi bằng ?variant=A|B|C. Thêm ?present=1 để ẩn thanh đổi phương án.
+  Hiệu ứng chỉ dùng transform/opacity để không làm nóng máy; tự tắt khi máy bật "giảm chuyển động".
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>NTCM App – Bản demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+.phone{
+  --bg:#faf6f0; --card:#fff; --ink:#2a211b; --muted:#7d7067; --line:#ece3d8;
+  --brand:#c2410c; --brand-2:#ea580c; --brand-soft:#fde7d9; --ok:#15803d; --ok-soft:#dcfce7;
+  --warn:#b45309; --warn-soft:#fef3c7; --urgent:#b91c1c; --urgent-soft:#fee2e2;
+  --done-soft:#e7e5e4; --done:#57534e; --shadow:0 6px 20px rgba(120,60,20,.08);
+  --radius:18px; --ease:cubic-bezier(.2,.8,.2,1);
+}
+.phone.dark{
+  --bg:#171310; --card:#231d18; --ink:#f3ece4; --muted:#a89a8e; --line:#362d26;
+  --brand:#fb923c; --brand-2:#f97316; --brand-soft:#43281a; --ok:#4ade80; --ok-soft:#14321f;
+  --warn:#fbbf24; --warn-soft:#3b2d10; --urgent:#f87171; --urgent-soft:#431a1a;
+  --done-soft:#2e2924; --done:#a8a29e; --shadow:0 6px 20px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#d9d1c6;font:15px/1.5 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.phone{width:100%;max-width:420px;height:100dvh;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;position:relative;overflow:hidden;transition:background .3s,color .3s}
+@media (min-width:600px){body{align-items:center}.phone{height:min(860px,96dvh);border-radius:32px;box-shadow:0 24px 70px rgba(0,0,0,.28)}}
+
+/* Header */
+header.top{padding:12px 16px 10px;display:flex;align-items:center;gap:10px;position:relative;z-index:5;transition:box-shadow .25s,background .3s;background:var(--bg)}
+header.top.scrolled{box-shadow:0 6px 18px rgba(0,0,0,.08);background:var(--card)}
+.logo{flex:none;width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,var(--brand-2),#9a3412);display:grid;place-items:center;box-shadow:0 4px 12px rgba(194,65,12,.35)}
+.logo svg{width:22px;height:22px;fill:#fff}
+.top h1{font-size:16px;line-height:1.25;font-weight:700}
+.top small{display:block;color:var(--muted);font-size:12px;line-height:1.4}
+.demo-badge{margin-left:auto;font-size:10.5px;font-weight:600;background:var(--warn-soft);color:var(--warn);padding:3px 8px;border-radius:99px;white-space:nowrap}
+
+main{flex:1;overflow-y:auto;padding:6px 16px 96px;scrollbar-width:none}
+main::-webkit-scrollbar,.chips::-webkit-scrollbar,.carousel::-webkit-scrollbar,.stories::-webkit-scrollbar{display:none}
+.phone.big main,.phone.big .sheet{zoom:1.14}
+
+/* Tab bar */
+nav.tabs{position:absolute;bottom:10px;left:12px;right:12px;background:var(--card);border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.14);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 0;z-index:6;border:1px solid var(--line)}
+nav.tabs .pill{position:absolute;top:6px;left:calc(var(--i,0)*20% + 10% - 26px);width:52px;height:30px;border-radius:99px;background:var(--brand-soft);transition:left .35s var(--ease)}
+nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--muted);padding:4px 0 2px;position:relative;z-index:1;transition:color .2s}
+nav.tabs svg{width:22px;height:22px;transition:transform .3s var(--ease)}
+nav.tabs button.on{color:var(--brand);font-weight:700}
+nav.tabs button.on svg{transform:translateY(-1px) scale(1.08)}
+.dot{position:absolute;top:0;right:calc(50% - 20px);background:var(--urgent);color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:0 5px;line-height:16px;transition:transform .25s var(--ease)}
+.dot.zero{transform:scale(0)}
+
+/* Common */
+h2{font-size:19px;line-height:1.3;margin:6px 0 10px;font-weight:800;letter-spacing:-.01em}
+h3{font-size:15px;line-height:1.35;font-weight:700}
+.sec{margin:20px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.sec h2{margin:0}
+.sec button{color:var(--brand);font-size:13px;font-weight:600}
+.card{background:var(--card);border-radius:var(--radius);padding:14px;border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .15s,background .3s}
+button.card:active,.region:active,.story:active,.quick button:active i,.btn:active{transform:scale(.97)}
+.list{display:flex;flex-direction:column;gap:10px}
+.case{display:flex;gap:12px;text-align:left;width:100%;align-items:center}
+.thumb{flex:none;width:60px;height:60px;border-radius:18px;display:grid;place-items:center;font-size:26px}
+.meta{color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.45}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;line-height:1.6}
+.b-ok{background:var(--ok-soft);color:var(--ok)} .b-wait{background:var(--warn-soft);color:var(--warn)} .b-urgent{background:var(--urgent-soft);color:var(--urgent)} .b-done{background:var(--done-soft);color:var(--done)}
+.b-urgent::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 16px 6px;margin:0 -16px 8px;scrollbar-width:none}
+.chip{flex:none;font-size:13px;font-weight:500;padding:7px 13px;border-radius:99px;background:var(--card);border:1px solid var(--line);transition:background .2s,color .2s,transform .15s}
+.chip:active{transform:scale(.95)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{width:100%;padding:12px 14px 12px 40px;border-radius:14px;border:1px solid var(--line);font:inherit;color:inherit;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a8c80' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 12px center/18px no-repeat;margin-bottom:10px;outline:none;transition:border-color .2s,box-shadow .2s}
+.search:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 14px;border-radius:14px;font-weight:700;transition:transform .15s,opacity .2s}
+.btn-p{background:linear-gradient(135deg,var(--brand-2),#b23c0a);color:#fff;box-shadow:0 6px 16px rgba(194,65,12,.3)}
+.btn-s{background:var(--brand-soft);color:var(--brand)} .btn-g{background:var(--card);border:1px solid var(--line)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.empty{text-align:center;color:var(--muted);padding:30px 0}
+
+/* Entrance */
+.enter{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 currentColor}70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes float{50%{transform:translateY(-6px) rotate(-4deg)}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.4) rotate(var(--r));opacity:0}}
+@keyframes shimmer{to{background-position:-200% 0}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.12)}}
+
+/* Follow heart */
+.h::before{content:"♡"} .on>.h{color:var(--urgent)} .on>.h::before{content:"♥"} .on>.h{display:inline-block;animation:pop .35s var(--ease)}
+.particle{position:absolute;z-index:40;pointer-events:none;font-size:16px;animation:fly .8s ease-out forwards}
+
+/* Variant A – bảng tin */
+.stories{display:flex;gap:12px;overflow-x:auto;padding:4px 16px 8px;margin:0 -16px 6px}
+.story{flex:none;width:66px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;line-height:1.25;text-align:center;transition:transform .15s}
+.story i{font-style:normal;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:var(--card);border:2.5px solid transparent;background-image:linear-gradient(var(--card),var(--card)),linear-gradient(135deg,#f59e0b,#c2410c,#be123c);background-origin:border-box;background-clip:padding-box,border-box}
+.feed{padding:0;overflow:hidden}
+.feed .cover{display:flex;align-items:flex-end;justify-content:space-between;width:100%;height:96px;padding:12px 14px;text-align:left;position:relative;overflow:hidden}
+.feed .cover em{font-style:normal;font-size:52px;position:absolute;right:14px;top:14px;animation:float 5s ease-in-out infinite}
+.feed .cover span{font-size:12px;font-weight:600;background:var(--card);padding:3px 10px;border-radius:99px}
+.feed .body{padding:12px 14px 4px;text-align:left;width:100%;display:block}
+.feed .acts{display:flex;border-top:1px solid var(--line);margin-top:10px}
+.feed .acts button{flex:1;padding:10px 0;font-size:13px;font-weight:600;color:var(--muted);display:flex;gap:6px;justify-content:center;align-items:center}
+.feed .acts button.on{color:var(--urgent)}
+.feed .acts button+button{border-left:1px solid var(--line)}
+
+/* Variant B – dải đất hình chữ S */
+.smap{display:flex;flex-direction:column;gap:9px;position:relative;margin-top:4px}
+.compass{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.6}
+.region{display:flex;align-items:center;gap:10px;text-align:left;border-radius:99px;padding:8px 14px 8px 8px;color:#fff;width:var(--w);margin-left:var(--ml);box-shadow:0 6px 16px rgba(0,0,0,.14);transition:transform .15s}
+.region b{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:17px}
+.region span{font-size:12.5px;line-height:1.3;font-weight:600}
+.region u{text-decoration:none;display:block;font-weight:500;font-size:11.5px;opacity:.9}
+
+.smap.compact{gap:7px}
+.smap.compact .region{padding:5px 12px 5px 5px;transition:opacity .25s,transform .25s var(--ease)}
+.smap.compact .region b{width:32px;height:32px;font-size:14px}
+.smap.pick .region{opacity:.4}
+.smap.pick .region.sel{opacity:1;transform:scale(1.04)}
+.bylink{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:14px}
+.bylink>span{font-size:26px}.bylink>b{margin-left:auto;color:var(--brand);font-size:18px}
+.ganh{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}
+.ganh::-webkit-scrollbar{display:none}
+.ganh .card{flex:0 0 190px;text-align:left}
+.ganh em{font-style:normal;font-size:34px;display:block;margin-bottom:4px}
+/* Variant C – cần giúp ngay */
+.carousel{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:2px 16px}
+.hero{flex:0 0 100%;scroll-snap-align:center;color:#fff;border-radius:24px;padding:18px;position:relative;overflow:hidden;min-height:176px;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;box-shadow:0 12px 28px rgba(0,0,0,.18)}
+.hero em{font-style:normal;position:absolute;right:10px;top:4px;font-size:84px;opacity:.9;animation:float 5s ease-in-out infinite}
+.hero .lab{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;line-height:1.6;display:flex;gap:6px;align-items:center}
+.hero .lab::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;animation:pulse 1.6s infinite}
+.hero h3{font-size:19px;font-weight:800;margin:4px 0 2px;max-width:78%}
+.hero p{font-size:13px;opacity:.92}
+.hero .go{margin-top:12px;align-self:flex-start;background:#fff;color:#7c2d12;font-weight:700;font-size:13.5px;padding:8px 14px;border-radius:99px}
+.dots{display:flex;gap:5px;justify-content:center;margin:10px 0 2px}
+.dots i{width:6px;height:6px;border-radius:99px;background:var(--line);transition:width .3s var(--ease),background .3s}
+.dots i.on{width:20px;background:var(--brand)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:24px;font-weight:800;color:var(--brand);line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{font-size:11.5px;color:var(--muted);line-height:1.3;display:block}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.quick button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;line-height:1.25;text-align:center;font-weight:500}
+.quick i{font-style:normal;width:52px;height:52px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:22px;box-shadow:var(--shadow);transition:transform .15s}
+
+/* News */
+.news{position:relative}
+.news.unread::after{content:"";position:absolute;top:14px;right:14px;width:9px;height:9px;border-radius:50%;background:var(--brand)}
+.news.unread h3{font-weight:800}
+
+/* Ledger skeleton */
+.sk{display:inline-block;height:12px;width:52px;border-radius:6px;background:linear-gradient(90deg,var(--line) 25%,var(--bg) 50%,var(--line) 75%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{padding:9px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right}
+
+/* Sheet */
+.sheet-bg{position:absolute;inset:0;background:rgba(20,10,5,.45);opacity:0;pointer-events:none;transition:opacity .3s;z-index:10}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;background:var(--bg);border-radius:26px 26px 0 0;transform:translateY(105%);transition:transform .4s var(--ease);overflow-y:auto;padding:0 16px 26px;z-index:11;scrollbar-width:none}
+.open .sheet-bg{opacity:1;pointer-events:auto}.open .sheet{transform:none}
+.grabzone{position:sticky;top:0;padding:10px 0 12px;touch-action:none;cursor:grab;background:var(--bg);z-index:2}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto}
+.dhead{display:flex;gap:14px;align-items:center;margin-bottom:10px}
+.dhead .thumb{width:76px;height:76px;font-size:38px;border-radius:24px}
+.steps{display:flex;margin:14px 0 4px}
+.step{flex:1;text-align:center;font-size:10.5px;line-height:1.3;color:var(--muted);position:relative;padding-top:22px}
+.step::before{content:"";position:absolute;top:4px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--line);z-index:1}
+.step::after{content:"";position:absolute;top:9px;left:-50%;width:100%;height:2px;background:var(--line)}
+.step:first-child::after{display:none}
+.step.done{color:var(--ok)} .step.done::before,.step.done::after{background:var(--ok)}
+.step.now{color:var(--brand);font-weight:700} .step.now::before{background:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)} .step.now::after{background:var(--ok)}
+.story-txt p{margin:8px 0}
+.needs li{margin-left:18px}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.kind{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:14px 10px;text-align:center;font-size:13px;font-weight:600;line-height:1.3;transition:border-color .2s,transform .15s,background .2s}
+.kind i{font-style:normal;display:block;font-size:26px;margin-bottom:4px}
+.kind.on{border-color:var(--brand);background:var(--brand-soft)}
+.kind:active{transform:scale(.96)}
+textarea{width:100%;min-height:84px;border-radius:14px;border:1px solid var(--line);padding:12px;font:inherit;color:inherit;background:var(--card);outline:none;resize:none}
+.success{text-align:center;padding:10px 0 4px}
+.success svg{width:84px;height:84px}
+.success circle{fill:var(--ok-soft)}
+.success path{fill:none;stroke:var(--ok);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .5s .25s ease-out forwards}
+.prog{height:4px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:12px}
+.prog i{display:block;height:100%;background:var(--brand);transition:width .4s var(--ease)}
+
+/* Toggles */
+.toggle{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.toggle:last-child{border:0}
+.sw{flex:none;width:46px;height:27px;border-radius:99px;background:var(--line);position:relative;transition:background .25s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .3s var(--ease)}
+.sw.on{background:var(--ok)}.sw.on::after{transform:translateX(19px)}
+
+/* Push toast */
+.toast{position:absolute;left:10px;right:10px;top:10px;background:var(--card);color:var(--ink);border-radius:20px;box-shadow:0 14px 40px rgba(0,0,0,.28);padding:12px;display:flex;gap:10px;align-items:center;transform:translateY(-150%);transition:transform .5s var(--ease);z-index:30;text-align:left;border:1px solid var(--line)}
+.toast.show{transform:none}
+.toast .logo{width:36px;height:36px;border-radius:11px;font-size:18px;color:#fff}
+
+/* Splash */
+.splash{position:absolute;inset:0;z-index:50;background:linear-gradient(160deg,#ea580c,#7c2d12);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .5s,transform .5s;text-align:center}
+.splash.hide{opacity:0;transform:scale(1.08);pointer-events:none}
+.splash svg{width:76px;height:76px;fill:#fff;animation:beat 1.3s ease-in-out infinite}
+.splash b{font-size:23px;font-weight:800;animation:rise .6s .15s var(--ease) both}
+.splash span{font-size:14px;opacity:.9;animation:rise .6s .35s var(--ease) both}
+
+/* Switcher (chỉ có trong prototype) */
+.switcher{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99;background:#111;color:#fff;border-radius:99px;display:flex;align-items:center;gap:4px;padding:4px;box-shadow:0 4px 16px rgba(0,0,0,.35);font-size:13px}
+.switcher button{color:#fff;width:30px;height:30px;border-radius:50%}
+.switcher span{padding:0 6px;white-space:nowrap}
+@media (max-width:599px){.switcher{top:auto;bottom:86px}}
+body:has(.phone.open) .switcher,body:has(.splash:not(.hide)) .switcher{display:none}
+
+.noanim body{justify-content:flex-start;align-items:flex-start}
+.noanim .phone{width:420px;max-width:420px;height:860px;border-radius:0;box-shadow:none}
+.noanim *,.noanim *::before,.noanim *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.success path{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <header class="top" id="top">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.2 4.5 6.7 4.5c2 0 3.6 1 4.3 2.4h2c.7-1.400 2.300-2.400 4.300-2.400C20.800 4.500 23 8 21.500 11.700 19.500 16.400 12 21 12 21z"/></svg></div>
+    <div><h1>Người Tôi Cưu Mang</h1><small id="greet">Lan tỏa lòng nhân ái</small></div>
+    <span class="demo-badge">Demo · dữ liệu mẫu</span>
+  </header>
+  <main id="main"></main>
+  <nav class="tabs" id="tabs"></nav>
+  <button class="toast" id="toast"></button>
+  <div class="sheet-bg" id="sheetBg"></div>
+  <div class="sheet" id="sheet"></div>
+  <div class="splash" id="splash">
+    <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.2 4.5 6.7 4.5c2 0 3.6 1 4.3 2.4h2c.7-1.400 2.300-2.400 4.300-2.400C20.800 4.500 23 8 21.500 11.700 19.500 16.400 12 21 12 21z"/></svg>
+    <b>Người Tôi Cưu Mang</b><span>Lan tỏa lòng nhân ái</span>
+  </div>
+</div>
+
+<script>
+// ===== DỮ LIỆU MẪU (hư cấu, không phải hoàn cảnh thật) =====
+const REGIONS = [
+  {id:'bac', name:'Trung du & miền núi phía Bắc', color:'#0f766e', ml:'4%',  w:'74%'},
+  {id:'hn',  name:'Hà Nội & đồng bằng sông Hồng', color:'#1d4ed8', ml:'20%', w:'76%'},
+  {id:'btb', name:'Bắc Trung Bộ',                 color:'#7c3aed', ml:'30%', w:'64%'},
+  {id:'ntb', name:'Nam Trung Bộ & Tây Nguyên',    color:'#b45309', ml:'34%', w:'66%'},
+  {id:'hcm', name:'TP HCM & miền Đông',           color:'#be123c', ml:'18%', w:'70%'},
+  {id:'cl',  name:'Đồng bằng sông Cửu Long',      color:'#15803d', ml:'4%',  w:'74%'},
+];
+const STATUS = {
+  wait:{label:'Chờ xác minh', cls:'b-wait'},
+  ok:{label:'Đã xác minh', cls:'b-ok'},
+  urgent:{label:'Cần giúp gấp', cls:'b-urgent'},
+  done:{label:'Đã có người cưu mang', cls:'b-done'},
+};
+const CASES = [
+  {id:1, icon:'👵', title:'Cụ bà 78 tuổi sống một mình, mắt kém', region:'btb', place:'Hà Tĩnh', status:'urgent', days:1, need:'Tiền ăn hằng tháng, thuốc mắt', sponsor:0, story:'Cụ sống một mình trong căn nhà cấp bốn đã xuống cấp. Con cái mất sớm, cụ không còn sức làm vườn. Hàng xóm thỉnh thoảng mang cơm sang.', verifier:'Tình nguyện viên khu vực Hà Tĩnh'},
+  {id:2, icon:'👦', title:'Em học sinh lớp 7 mồ côi cha, mẹ bệnh', region:'cl', place:'Đồng Tháp', status:'ok', days:2, need:'Học phí, sách vở năm học', sponsor:1, story:'Mẹ em bị bệnh thận, chạy thận mỗi tuần. Em vẫn đi học đều và học khá, sau giờ học phụ mẹ bán vé số.', verifier:'Tình nguyện viên khu vực Đồng Tháp'},
+  {id:3, icon:'👨‍🦽', title:'Chú 52 tuổi liệt hai chân sau tai nạn lao động', region:'hcm', place:'TP HCM', status:'ok', days:3, need:'Xe lăn, vốn bán hàng nhỏ', sponsor:0, story:'Sau tai nạn, chú không còn đi làm thợ hồ được. Chú muốn có chiếc xe lăn và chút vốn để bán nước trước nhà.', verifier:'Tình nguyện viên khu vực TP HCM'},
+  {id:4, icon:'👧', title:'Hai chị em ở với bà ngoại 70 tuổi', region:'ntb', place:'Gia Lai', status:'wait', days:0, need:'Tiền ăn, quần áo ấm', sponsor:0, story:'Bố mẹ đi làm xa và không còn liên lạc. Bà ngoại nhặt ve chai nuôi hai cháu.', verifier:'Đang chờ tình nguyện viên đến xác minh'},
+  {id:5, icon:'👴', title:'Ông 81 tuổi chăm vợ nằm liệt giường', region:'btb', place:'TP Huế', status:'ok', days:4, need:'Bỉm, sữa, tiền thuốc', sponsor:2, story:'Bà bị tai biến đã 3 năm. Ông tự chăm, sống bằng trợ cấp người cao tuổi.', verifier:'Tình nguyện viên khu vực Huế'},
+  {id:6, icon:'🏚️', title:'Gia đình 5 người, nhà sập sau mưa lũ', region:'btb', place:'Nghệ An', status:'urgent', days:1, need:'Sửa mái nhà trước mùa mưa', sponsor:0, story:'Mái nhà sập một nửa sau đợt mưa lớn. Cả nhà đang ở tạm nhà người quen.', verifier:'Tình nguyện viên khu vực Nghệ An'},
+  {id:7, icon:'🧒', title:'Bé 6 tuổi cần phẫu thuật tim', region:'hn', place:'Hà Nội', status:'wait', days:0, need:'Chi phí phẫu thuật phần bảo hiểm không chi trả', sponsor:0, story:'Bé được chẩn đoán thông liên thất, bác sĩ hẹn mổ trong tháng tới.', verifier:'Đang chờ đối chiếu hồ sơ bệnh viện'},
+  {id:8, icon:'👩', title:'Mẹ đơn thân nuôi con khuyết tật', region:'cl', place:'Cần Thơ', status:'done', days:9, need:'Đã có người nhận cưu mang hằng tháng', sponsor:3, story:'Chị làm thuê theo ngày, con trai bị bại não cần người chăm suốt ngày.', verifier:'Tình nguyện viên khu vực Cần Thơ'},
+  {id:9, icon:'👵', title:'Bà cụ bán vé số bị gãy chân', region:'hcm', place:'Bình Dương', status:'ok', days:5, need:'Tiền ăn trong 3 tháng dưỡng chân', sponsor:1, story:'Bà bị xe va quệt khi đi bán. Trong thời gian bó bột, bà không có thu nhập.', verifier:'Tình nguyện viên khu vực miền Đông', shop:{item:'Vé số dạo', area:'Khu chợ trung tâm, Bình Dương', hours:null}},
+  {id:11, icon:'👵', title:'Bà 74 tuổi bán xôi sáng nuôi cháu ăn học', region:'hcm', place:'TP HCM', status:'ok', days:2, need:'Ghé mua ủng hộ, học phí cho cháu', sponsor:0, story:'Bà bán xôi hơn hai mươi năm. Cháu ngoại học lớp 9, ở với bà từ nhỏ.', verifier:'Tình nguyện viên khu vực TP HCM', shop:{item:'Xôi đậu, xôi bắp', area:'Khu vực Quận 10, TP HCM', hours:'Sáng sớm đến khoảng 9 giờ'}},
+  {id:12, icon:'👴', title:'Ông 79 tuổi sửa xe đạp đầu hẻm', region:'hn', place:'Hà Nội', status:'ok', days:3, need:'Ghé sửa xe, bơm xe ủng hộ', sponsor:0, story:'Ông sửa xe ở đầu hẻm đã lâu, sống cùng vợ hay đau ốm.', verifier:'Tình nguyện viên khu vực Hà Nội', shop:{item:'Sửa xe đạp, bơm vá', area:'Khu vực quận Đống Đa, Hà Nội', hours:null}},
+  {id:10, icon:'👦', title:'Em sinh viên năm nhất nhà nghèo', region:'bac', place:'Hà Giang', status:'ok', days:6, need:'Tiền trọ học kỳ đầu', sponsor:0, story:'Em đỗ đại học ở Hà Nội nhưng gia đình không đủ tiền cho em xuống học.', verifier:'Tình nguyện viên khu vực phía Bắc'},
+];
+const NEWS = [
+  {icon:'📢', title:'Lịch trao quà Thứ Bảy Yêu Thương tháng 12', date:'05/12', cat:'Thông báo'},
+  {icon:'🍚', title:'Quán cơm 2.000 đồng: cần thêm tình nguyện viên ca trưa', date:'03/12', cat:'Quán cơm 2.000 đồng'},
+  {icon:'🦽', title:'Đã trao 12 xe lăn tại Nghệ An', date:'28/11', cat:'Tặng xe lăn – xe lắc'},
+  {icon:'🏠', title:'Khánh thành Ngôi nhà mơ ước số mới', date:'20/11', cat:'Ngôi nhà mơ ước'},
+  {icon:'🚐', title:'Chuyến xe Nhân Ái đưa bệnh nhân về quê dịp cuối năm', date:'15/11', cat:'Chuyến xe Nhân Ái'},
+];
+const PROGRAMS = [['🍚','Quán cơm 2.000đ'],['🥣','Nồi cháo từ thiện'],['🏠','Ngôi nhà mơ ước'],['🦽','Xe lăn – xe lắc'],['🚐','Xe Nhân Ái'],['💛','Thứ Bảy Yêu Thương']];
+const KINDS = [['month','🗓️','Cưu mang hằng tháng'],['once','🎁','Giúp một lần'],['goods','📦','Tặng hiện vật'],['visit','🚶','Đến thăm'],['buy','🛍️','Ghé mua ủng hộ']];
+
+// ===== TRẠNG THÁI (chỉ trong bộ nhớ) =====
+const params = new URLSearchParams(location.search);
+const VARIANTS = [{key:'A', name:'Bảng tin'},{key:'B', name:'Dải đất chữ S'},{key:'C', name:'Cần giúp ngay'}];
+const REDUCED = matchMedia('(prefers-reduced-motion:reduce)').matches || params.has('shot');
+const state = {
+  variant: 'C', // đã chốt: trang chủ C + bản đồ chữ S của B trong tab Hoàn cảnh
+  tab:'home', filterStatus:'all', filterRegion:'all', q:'',
+  follow:new Set([2]), unread:new Set([0,1]),
+  notif:{newCase:true, urgent:true, news:false, ledger:true},
+  dark: matchMedia('(prefers-color-scheme:dark)').matches, big:false,
+  reg:null,
+};
+
+const $ = s => document.querySelector(s);
+const phone = $('#phone'), main = $('#main'), sheet = $('#sheet');
+const regionOf = id => REGIONS.find(r=>r.id===id);
+const ago = d => d===0 ? 'Hôm nay' : d===1 ? 'Hôm qua' : d+' ngày trước';
+const badge = s => `<span class="badge ${STATUS[s].cls}">${STATUS[s].label}</span>`;
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const followBtn = (id, cls) => `<button class="${cls} ${state.follow.has(id)?'on':''}" data-follow="${id}"><i class="h" style="font-style:normal"></i><span>${state.follow.has(id)?'Đang theo dõi':'Theo dõi'}</span></button>`;
+
+function caseCard(c){
+  const r = regionOf(c.region);
+  return `<button class="card case" data-case="${c.id}">
+    <div class="thumb" style="background:${r.color}22">${c.icon}</div>
+    <div><div>${badge(c.status)}</div><h3 style="margin-top:3px">${esc(c.title)}</h3>
+    <div class="meta">${esc(c.place)} · ${ago(c.days)}${c.sponsor?` · ${c.sponsor} người đã nhận`:''}</div></div>
+  </button>`;
+}
+function feedCard(c){
+  const r = regionOf(c.region);
+  return `<div class="card feed">
+    <button class="cover" data-case="${c.id}" style="background:linear-gradient(135deg,${r.color}3a,${r.color}12)"><span>📍 ${esc(c.place)}</span><em>${c.icon}</em></button>
+    <button class="body" data-case="${c.id}">${badge(c.status)}<h3 style="margin-top:5px">${esc(c.title)}</h3>
+      <div class="meta">Cần: ${esc(c.need)} · ${ago(c.days)}</div></button>
+    <div class="acts">${followBtn(c.id,'')}<button data-action="share" data-title="${esc(c.title)}">↗ Chia sẻ</button></div>
+  </div>`;
+}
+function filtered(){
+  const q = state.q.trim().toLowerCase();
+  if (state.tab==='home') return CASES.filter(c=>c.status!=='done' && (state.filterStatus==='all'||c.status===state.filterStatus)).sort((a,b)=>a.days-b.days);
+  return CASES.filter(c=>(state.filterRegion==='all'||c.region===state.filterRegion)
+    && (state.filterStatus==='all'||c.status===state.filterStatus)
+    && (!state.shopOnly || c.shop)
+    && (!q || (c.title+c.place+c.need).toLowerCase().includes(q)));
+}
+const listHTML = () => filtered().map(state.tab==='home'?feedCard:caseCard).join('') || '<p class="empty">Không có hoàn cảnh khớp bộ lọc</p>';
+const chipRow = (attr, items, cur) => `<div class="chips">${items.map(([k,l])=>`<button class="chip ${cur===k?'on':''}" data-${attr}="${k}">${l}</button>`).join('')}</div>`;
+
+// ===== TRANG CHỦ: 3 PHƯƠNG ÁN =====
+function homeA(){ // Bảng tin: vòng tròn chương trình + dòng hoàn cảnh dạng thẻ lớn
+  return `<div class="stories">${PROGRAMS.map(([i,l])=>`<button class="story" data-action="program" data-title="${l}"><i>${i}</i>${l}</button>`).join('')}</div>
+  <h2>Hoàn cảnh mới</h2>
+  ${chipRow('fstatus',[['all','Tất cả'],['urgent','Cần giúp gấp'],['ok','Đã xác minh'],['wait','Chờ xác minh']],state.filterStatus)}
+  <div class="list" id="caseList">${listHTML()}</div>`;
+}
+function homeB(){ // Dải đất chữ S: 6 vùng xếp từ Bắc vào Nam
+  return `<h2>Bạn muốn giúp ở vùng nào?</h2>
+  <div class="compass">▲ Bắc</div>
+  <div class="smap">${REGIONS.map(r=>{
+    const n = CASES.filter(c=>c.region===r.id && c.status!=='done').length;
+    const u = CASES.filter(c=>c.region===r.id && c.status==='urgent').length;
+    return `<button class="region" style="background:${r.color};--ml:${r.ml};--w:${r.w}" data-region="${r.id}">
+      <b data-count="${n}">0</b><span>${r.name}<u>${u?`⚠ ${u} cần giúp gấp`:'hoàn cảnh đang chờ'}</u></span></button>`;
+  }).join('')}</div>
+  <div class="compass" style="margin-top:8px">▼ Nam</div>
+  <div class="sec"><h2>Tin hoạt động</h2><button data-tab="news">Xem tất cả</button></div>
+  <div class="list">${NEWS.slice(0,2).map(newsRow).join('')}</div>`;
+}
+function homeC(){ // Cần giúp ngay: băng trượt hoàn cảnh gấp + số liệu + lối tắt
+  const hot = CASES.filter(c=>c.status==='urgent').concat(CASES.filter(c=>c.status==='ok').slice(0,1));
+  const open = CASES.filter(c=>c.status!=='done').length;
+  const urgent = CASES.filter(c=>c.status==='urgent').length;
+  const sponsored = CASES.filter(c=>c.sponsor>0).length;
+  return `<div class="carousel" id="carousel">${hot.map(c=>{const r=regionOf(c.region);return `<button class="hero" data-case="${c.id}" style="background:linear-gradient(135deg,${c.status==='urgent'?'#ea580c,#7c2d12':r.color+',#14342b'})">
+    <em>${c.icon}</em><div class="lab">${STATUS[c.status].label} · ${esc(c.place)}</div>
+    <h3>${esc(c.title)}</h3><p>${esc(c.need)}</p><span class="go">Xem hoàn cảnh →</span></button>`;}).join('')}</div>
+  <div class="dots" id="dots">${hot.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>
+  <div class="stats">
+    <div class="stat"><b data-count="${open}">0</b><span>hoàn cảnh đang chờ giúp</span></div>
+    <div class="stat"><b data-count="${urgent}">0</b><span>cần giúp gấp</span></div>
+    <div class="stat"><b data-count="${sponsored}">0</b><span>đã có người cưu mang</span></div>
+  </div>
+  <div class="quick">
+    <button data-tab="cases"><i>🔎</i>Tìm hoàn cảnh</button>
+    <button data-action="register"><i>🤝</i>Đăng ký cưu mang</button>
+    <button data-tab="ledger"><i>📒</i>Thu chi công khai</button>
+    <button data-action="report"><i>📝</i>Báo hoàn cảnh</button>
+  </div>
+  <button class="card bylink" data-tab="cases"><span>🗺️</span><div><h3>Xem theo vùng miền</h3><div class="meta" style="margin:0">6 vùng từ Bắc vào Nam, hoặc tìm quanh bạn</div></div><b>→</b></button>
+  <div class="sec"><h2>Gánh mưu sinh</h2><button data-action="shops">Tất cả</button></div>
+  <p class="meta" style="margin:-4px 0 8px">Không cần quyên góp. Ghé mua một lần cũng là giúp.</p>
+  <div class="ganh">${CASES.filter(c=>c.shop).map(c=>`<button class="card" data-case="${c.id}"><em>${c.icon}</em><h3>${esc(c.shop.item)}</h3><div class="meta">📍 ${esc(c.shop.area)}</div><span class="badge b-ok" style="margin-top:8px">🛍️ Ghé mua ủng hộ</span></button>`).join('')}</div>
+  <div class="sec"><h2>Hoàn cảnh khác</h2><button data-tab="cases">Tất cả</button></div>
+  <div class="list">${CASES.filter(c=>c.status==='ok'&&!c.shop).slice(1,4).map(caseCard).join('')}</div>`;
+}
+
+// ===== CÁC TAB KHÁC =====
+function newsRow(n){
+  const i = NEWS.indexOf(n);
+  return `<button class="card case news ${state.unread.has(i)?'unread':''}" data-news="${i}"><div class="thumb" style="background:var(--brand-soft);width:48px;height:48px;font-size:22px;border-radius:15px">${n.icon}</div>
+  <div style="padding-right:14px"><h3>${esc(n.title)}</h3><div class="meta">${esc(n.cat)} · ${n.date}</div></div></button>`;
+}
+function tabCases(){
+  return `<h2>Hoàn cảnh</h2>
+  <input class="search" id="q" placeholder="Tìm theo tỉnh, nhu cầu…" value="${esc(state.q)}">
+  <div class="chips"><button class="chip ${state.filterRegion==='all'&&!state.shopOnly?'on':''}" data-region="all">Mọi vùng</button><button class="chip" data-action="near">📍 Quanh tôi</button><button class="chip ${state.shopOnly?'on':''}" data-action="shops">🛍️ Gánh mưu sinh</button></div>
+  <div class="smap compact ${state.filterRegion!=='all'?'pick':''}">${REGIONS.map(r=>{
+    const n = CASES.filter(c=>c.region===r.id && c.status!=='done').length;
+    return `<button class="region ${state.filterRegion===r.id?'sel':''}" style="background:${r.color};--ml:${r.ml};--w:${r.w}" data-region="${r.id}"><b data-count="${n}">0</b><span>${r.name}</span></button>`;
+  }).join('')}</div>
+  <div style="height:12px"></div>
+  ${chipRow('fstatus',[['all','Mọi trạng thái'],...Object.entries(STATUS).map(([k,v])=>[k,v.label])],state.filterStatus)}
+  <div class="meta" style="margin-bottom:8px"><span id="count">${filtered().length}</span> hoàn cảnh</div>
+  <div class="list" id="caseList">${listHTML()}</div>`;
+}
+function tabNews(){ return `<h2>Thông báo & hoạt động</h2><div class="list">${NEWS.map(newsRow).join('')}</div>`; }
+function tabLedger(){
+  return `<h2>Thu chi công khai</h2>
+  <div class="card" style="margin-bottom:10px"><p class="meta" style="margin:0">Bản demo chưa có số liệu. Bản thật lấy từ chuyên mục “Cập nhật chuyển Tiền, Hàng và Thu – Chi” của diễn đàn, trình bày theo tháng và theo chương trình.</p></div>
+  <div class="card"><h3>Tháng 11 · tổng hợp</h3>
+  <table><tr><th>Chương trình</th><th class="n">Thu</th><th class="n">Chi</th></tr>
+  ${['Cưu mang hằng tháng','Quán cơm 2.000 đồng','Suất cơm bệnh nhân nghèo','Tặng xe lăn – xe lắc','Ngôi nhà mơ ước'].map(x=>`<tr><td>${x}</td><td class="n"><i class="sk"></i></td><td class="n"><i class="sk"></i></td></tr>`).join('')}
+  </table>
+  <div class="row" style="margin-top:12px"><button class="btn btn-g" data-action="forum">Xem bài gốc trên diễn đàn</button></div></div>`;
+}
+function tabMe(){
+  const followed = CASES.filter(c=>state.follow.has(c.id));
+  const t = (attr,k,on,l,sub)=>`<div class="toggle"><div><div style="font-weight:600">${l}</div><div class="meta" style="margin:0">${sub}</div></div><button class="sw ${on?'on':''}" data-${attr}="${k}" aria-label="${l}"></button></div>`;
+  return `<h2>Của tôi</h2>
+  <div class="card" style="margin-bottom:4px"><h3>Đăng nhập bằng tài khoản diễn đàn</h3>
+  <p class="meta">Bản demo chưa nối với diễn đàn. Bản thật dùng chung tài khoản nguoitoicuumang.com.</p></div>
+  <div class="sec"><h2>Đang theo dõi</h2></div>
+  <div class="list">${followed.map(caseCard).join('')||'<p class="empty">Bấm ♡ ở một hoàn cảnh để nhận cập nhật</p>'}</div>
+  <div class="sec"><h2>Nhận thông báo</h2></div>
+  <div class="card">${t('notif','newCase',state.notif.newCase,'Hoàn cảnh mới đã xác minh','Theo vùng bạn chọn')}${t('notif','urgent',state.notif.urgent,'Hoàn cảnh cần giúp gấp','Gửi ngay khi đăng')}${t('notif','ledger',state.notif.ledger,'Cập nhật thu chi','Mỗi tháng một lần')}${t('notif','news',state.notif.news,'Tin hoạt động','Lịch trao quà, chương trình')}</div>
+  <div class="row" style="margin-top:10px"><button class="btn btn-s" data-action="pushdemo">🔔 Xem thử một thông báo</button></div>
+  <div class="sec"><h2>Hiển thị</h2></div>
+  <div class="card">${t('pref','big',state.big,'Chữ to','Dễ đọc hơn cho người lớn tuổi')}${t('pref','dark',state.dark,'Giao diện tối','Dịu mắt khi xem buổi tối')}</div>`;
+}
+
+// ===== CHI TIẾT HOÀN CẢNH =====
+function stepsHTML(status){
+  const names = ['Gửi hoàn cảnh','Xác minh','Kêu gọi giúp','Có người cưu mang'];
+  const now = {wait:1, ok:2, urgent:2, done:4}[status];
+  return `<div class="steps">${names.map((n,i)=>`<div class="step ${i<now?'done':i===now?'now':''}">${n}</div>`).join('')}</div>`;
+}
+function openCase(id){
+  const c = CASES.find(x=>x.id===id), r = regionOf(c.region);
+  state.reg = null;
+  sheet.innerHTML = `<div class="grabzone"><div class="grab"></div></div>
+  <div class="dhead enter"><div class="thumb" style="background:${r.color}22">${c.icon}</div>
+    <div>${badge(c.status)}<h2 style="margin:5px 0 0;font-size:18px">${esc(c.title)}</h2></div></div>
+  <div class="meta enter" style="--i:1">📍 ${esc(c.place)} · ${esc(r.name)} · đăng ${ago(c.days).toLowerCase()}</div>
+  <div class="enter" style="--i:2">${stepsHTML(c.status)}</div>
+  <div class="card story-txt enter" style="margin-top:12px;--i:3"><h3>Hoàn cảnh</h3><p>${esc(c.story)}</p>
+  <h3>Cần giúp</h3><ul class="needs"><li>${esc(c.need)}</li></ul>
+  <p class="meta">✔ Xác minh: ${esc(c.verifier)}${c.sponsor?` · ${c.sponsor} người đã nhận cưu mang`:''}</p>
+  <p class="meta">🕒 Thông tin kiểm tra lần gần nhất: ${c.status==='wait'?'chưa kiểm tra':String(Math.max(1,6-c.days)).padStart(2,'0')+'/12'} · <button data-action="wrong" style="color:var(--brand);font-weight:600">Báo sai thông tin</button></p></div>
+  ${c.shop?`<div class="card enter" style="margin-top:10px;--i:4"><h3>🛍️ Gánh mưu sinh</h3>
+    <table style="margin-top:6px"><tr><td>Bán gì</td><td class="n">${esc(c.shop.item)}</td></tr>
+    <tr><td>Khu vực bán</td><td class="n">${esc(c.shop.area)}</td></tr>
+    <tr><td>Giờ bán</td><td class="n">${c.shop.hours?esc(c.shop.hours):'<span style="color:var(--muted)">Chưa ghi nhận</span>'}</td></tr></table>
+    <p class="meta">Chỉ ghi khu vực, không ghim vị trí chính xác để giữ riêng tư. Chỗ bán có thể thay đổi.</p>
+    <div class="row" style="margin-top:8px"><button class="btn btn-s" data-action="direct">🧭 Chỉ đường tới khu vực</button></div></div>`:''}
+  <div class="row enter" style="margin-top:12px;--i:4">
+    <button class="btn btn-p" data-action="register" data-id="${id}">🤝 Nhận cưu mang</button>
+    ${followBtn(id,'btn btn-g')}
+  </div>
+  <div class="row enter" style="margin-top:8px;--i:5"><button class="btn btn-g" data-action="share" data-title="${esc(c.title)}">↗ Chia sẻ Zalo / Facebook</button></div>
+  <p class="meta" style="margin-top:12px;text-align:center">Hoàn cảnh hư cấu, chỉ dùng cho bản demo.</p>`;
+  sheet.scrollTop = 0; phone.classList.add('open');
+}
+const closeSheet = () => phone.classList.remove('open');
+
+// ===== LUỒNG ĐĂNG KÝ CƯU MANG (3 bước, không gửi đi đâu) =====
+function regSheet(){
+  const g = state.reg, c = CASES.find(x=>x.id===g.caseId);
+  const head = `<div class="grabzone"><div class="grab"></div></div><div class="prog"><i style="width:${g.step*33.4}%"></i></div>`;
+  if (g.step===1) sheet.innerHTML = head + `<h2 class="enter">Bạn muốn giúp theo cách nào?</h2>
+    <p class="meta enter" style="--i:1">${c?esc(c.title)+' · '+esc(c.place):'Ban điều hành sẽ gợi ý hoàn cảnh phù hợp'}</p>
+    <div class="kinds enter" style="--i:2">${KINDS.filter(([k])=>k!=='buy'||(c&&c.shop)).map(([k,i,l])=>`<button class="kind ${g.kind===k?'on':''}" data-kind="${k}"><i>${i}</i>${l}</button>`).join('')}</div>
+    <div class="row"><button class="btn btn-p" data-reg="next" ${g.kind?'':'disabled'}>Tiếp tục</button></div>`;
+  else if (g.step===2) sheet.innerHTML = head + `<h2 class="enter">Lời nhắn gửi ban điều hành</h2>
+    <p class="meta enter" style="--i:1">Không bắt buộc. Ban điều hành sẽ liên hệ lại để xác nhận trước khi kết nối.</p>
+    <textarea class="enter" style="--i:2;margin:12px 0" placeholder="Ví dụ: tôi có thể giúp từ tháng sau…"></textarea>
+    <div class="row"><button class="btn btn-g" data-reg="back">Quay lại</button><button class="btn btn-p" data-reg="send">Gửi đăng ký</button></div>`;
+  else sheet.innerHTML = head + `<div class="success"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25"/><path d="M14 27l8 8 16-17"/></svg>
+    <h2 class="enter" style="--i:3">Cảm ơn tấm lòng của bạn</h2>
+    <p class="meta enter" style="--i:4">Bản thật sẽ gửi đăng ký vào chuyên mục “Đăng ký cưu mang”. Bản demo không gửi đi đâu cả.</p></div>
+    <div class="row" style="margin-top:14px"><button class="btn btn-s" data-reg="close">Xong</button></div>`;
+  sheet.scrollTop = 0; phone.classList.add('open');
+}
+
+// ===== HIỆU ỨNG =====
+function stagger(root){
+  root.querySelectorAll(':scope > *, :scope .list > *, :scope .smap > *, :scope .quick > *, :scope .stats > *').forEach((el,i)=>{
+    if (el.classList.contains('list')||el.classList.contains('smap')||el.classList.contains('quick')||el.classList.contains('stats')) return;
+    el.style.setProperty('--i', Math.min(i,12)); el.classList.add('enter');
+  });
+}
+function runCounts(root){
+  root.querySelectorAll('[data-count]').forEach(el=>{
+    const to = +el.dataset.count; if (REDUCED || !to){ el.textContent = to; return; }
+    const t0 = performance.now(), dur = 700;
+    (function tick(t){ const p = Math.min(1,(t-t0)/dur); el.textContent = Math.round(to*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(tick); })(t0);
+  });
+}
+function burst(el, chars, n){
+  if (REDUCED) return;
+  const a = el.getBoundingClientRect(), b = phone.getBoundingClientRect();
+  for (let i=0;i<n;i++){
+    const s = document.createElement('span'); s.className='particle'; s.textContent = chars[i%chars.length];
+    const ang = Math.PI*2*i/n + Math.random()*.5, d = 40+Math.random()*50;
+    s.style.cssText = `left:${a.left-b.left+a.width/2-8}px;top:${a.top-b.top+a.height/2-10}px;--dx:${Math.cos(ang)*d}px;--dy:${Math.sin(ang)*d-30}px;--r:${Math.random()*120-60}deg`;
+    phone.appendChild(s); setTimeout(()=>s.remove(), 850);
+  }
+}
+let toastTimer;
+function toast(icon, title, sub, caseId){
+  const el = $('#toast');
+  el.innerHTML = `<div class="logo">${icon}</div><div><b style="font-size:13.5px;display:block;line-height:1.35">${title}</b><div class="meta" style="margin:0">${sub}</div></div>`;
+  if (caseId) el.dataset.case = caseId; else delete el.dataset.case;
+  el.classList.add('show'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 4000);
+}
+let auto;
+function setupCarousel(){
+  clearInterval(auto);
+  const car = $('#carousel'); if (!car) return;
+  const dots = [...$('#dots').children], n = dots.length;
+  const idx = () => Math.round(car.scrollLeft / (car.scrollWidth / n));
+  car.addEventListener('scroll', ()=>{ const i = idx(); dots.forEach((d,k)=>d.classList.toggle('on',k===i)); }, {passive:true});
+  car.addEventListener('pointerdown', ()=>clearInterval(auto), {once:true});
+}
+
+// ===== VẼ =====
+const TABS = [
+  {k:'home', l:'Trang chủ', i:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'},
+  {k:'cases', l:'Hoàn cảnh', i:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>'},
+  {k:'news', l:'Thông báo', i:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>'},
+  {k:'ledger', l:'Thu chi', i:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'},
+  {k:'me', l:'Của tôi', i:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'},
+];
+$('#tabs').innerHTML = '<span class="pill"></span>' + TABS.map(t=>`<button data-tab="${t.k}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t.i}</svg>${t.l}${t.k==='news'?'<span class="dot" id="dot"></span>':''}</button>`).join('');
+function updateChrome(){
+  const i = TABS.findIndex(t=>t.k===state.tab);
+  $('#tabs').style.setProperty('--i', i);
+  $('#tabs').querySelectorAll('button').forEach((b,k)=>b.classList.toggle('on',k===i));
+  const d = $('#dot'); d.textContent = state.unread.size || ''; d.classList.toggle('zero', !state.unread.size);
+  phone.classList.toggle('dark', state.dark); phone.classList.toggle('big', state.big);
+}
+function render(keepScroll){
+  const home = {A:homeA,B:homeB,C:homeC}[state.variant];
+  const view = {home, cases:tabCases, news:tabNews, ledger:tabLedger, me:tabMe}[state.tab];
+  const y = main.scrollTop;
+  main.innerHTML = view();
+  main.scrollTop = keepScroll ? y : 0;
+  if (!keepScroll){ stagger(main); runCounts(main); } else main.querySelectorAll('[data-count]').forEach(e=>e.textContent=e.dataset.count);
+  updateChrome(); setupCarousel(); renderSwitcher();
+}
+function refreshList(){
+  const el = $('#caseList'); if (!el) return;
+  el.innerHTML = listHTML();
+  [...el.children].forEach((c,i)=>{ c.style.setProperty('--i',Math.min(i,8)); c.classList.add('enter'); });
+  const n = $('#count'); if (n) n.textContent = filtered().length;
+}
+function selectChip(b){ b.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', c===b)); }
+
+main.addEventListener('scroll', ()=>$('#top').classList.toggle('scrolled', main.scrollTop>4), {passive:true});
+document.addEventListener('input', e=>{ if (e.target.id==='q'){ state.q = e.target.value; refreshList(); } });
+
+document.addEventListener('click', e=>{
+  if (e.target.id==='sheetBg') return closeSheet();
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.tab){ state.tab=d.tab; state.filterStatus='all'; state.filterRegion='all'; state.q=''; state.shopOnly=false; closeSheet(); render(); }
+  else if (d.action==='shops'){ const was=state.tab==='cases'; state.tab='cases'; state.shopOnly=!was||!state.shopOnly; if(!was){state.filterRegion='all';state.filterStatus='all';} render(was); }
+  else if (d.action==='near'){ state.filterRegion='hcm'; state.shopOnly=false; render(true); toast('📍','Quanh tôi','Bản thật dùng vị trí của máy. Demo giả định bạn đang ở TP HCM.'); }
+  else if (d.action==='wrong'){ toast('✏️','Báo sai thông tin','Bản thật gửi góp ý tới tình nguyện viên phụ trách để kiểm tra lại.'); }
+  else if (d.action==='direct'){ toast('🧭','Chỉ đường','Bản thật mở Google Maps tới khu vực bán, không phải địa chỉ nhà.'); }
+  else if (d.case){ $('#toast').classList.remove('show'); openCase(+d.case); }
+  else if (d.fstatus){ state.filterStatus=d.fstatus; selectChip(b); refreshList(); }
+  else if (d.fregion){ state.filterRegion=d.fregion; selectChip(b); refreshList(); }
+  else if (d.region){ state.filterRegion = state.filterRegion===d.region ? 'all' : d.region; if(d.region==='all') state.shopOnly=false; render(true); }
+  else if (d.news){ state.unread.delete(+d.news); b.classList.remove('unread'); updateChrome(); }
+  else if (d.follow){
+    const id=+d.follow, on=!state.follow.has(id);
+    on ? state.follow.add(id) : state.follow.delete(id);
+    document.querySelectorAll(`[data-follow="${id}"]`).forEach(x=>{ x.classList.toggle('on',on); x.querySelector('span').textContent = on?'Đang theo dõi':'Theo dõi'; });
+    if (on){ burst(b, ['❤️','🧡','💛'], 9); navigator.vibrate && navigator.vibrate(12); }
+    if (state.tab==='me' && !phone.classList.contains('open')) render(true);
+  }
+  else if (d.notif){ state.notif[d.notif]=!state.notif[d.notif]; b.classList.toggle('on'); }
+  else if (d.pref){ state[d.pref]=!state[d.pref]; b.classList.toggle('on'); updateChrome(); }
+  else if (d.kind){ state.reg.kind=d.kind; sheet.querySelectorAll('.kind').forEach(k=>k.classList.toggle('on',k===b)); sheet.querySelector('[data-reg="next"]').disabled=false; }
+  else if (d.reg==='next'){ state.reg.step=2; regSheet(); }
+  else if (d.reg==='back'){ state.reg.step=1; regSheet(); }
+  else if (d.reg==='send'){ state.reg.step=3; regSheet(); setTimeout(()=>burst(sheet.querySelector('svg'), ['❤️','🧡','💛','✨'], 16), 350); navigator.vibrate && navigator.vibrate([15,60,25]); }
+  else if (d.reg==='close'){ closeSheet(); }
+  else if (d.action==='register'){ state.reg={caseId:+d.id||null, step:1, kind:null}; regSheet(); }
+  else if (d.action==='pushdemo'){ setTimeout(()=>toast('🔔','Hoàn cảnh cần giúp gấp · Nghệ An','Gia đình 5 người, nhà sập sau mưa lũ. Chạm để xem.',6), 600); }
+  else if (d.action==='share'){
+    let shared = false;
+    try { if (navigator.share && window.self===window.top){ navigator.share({title:d.title, text:d.title+' – Người Tôi Cưu Mang'}).catch(()=>{}); shared = true; } } catch(_){}
+    if (!shared) toast('↗','Chia sẻ','Bản thật mở bảng chia sẻ của điện thoại (Zalo, Facebook, Messenger).');
+  }
+  else if (d.action==='program'){ toast('📂',d.title,'Bản thật mở chuyên mục chương trình này trên diễn đàn.'); }
+  else if (d.action==='report'){ toast('📝','Báo hoàn cảnh','Bản thật mở form gửi vào mục “Hoàn cảnh chờ xác minh”.'); }
+  else if (d.action==='forum'){ toast('🔗','Mở diễn đàn','Bản thật mở bài thu chi gốc trên nguoitoicuumang.com.'); }
+  else if (d.v){ setVariant(d.v); }
+});
+
+// Kéo xuống để đóng tấm chi tiết
+let drag=null;
+sheet.addEventListener('pointerdown', e=>{ if(!e.target.closest('.grabzone')) return; drag={y:e.clientY,dy:0}; sheet.style.transition='none'; sheet.setPointerCapture(e.pointerId); });
+sheet.addEventListener('pointermove', e=>{ if(!drag) return; drag.dy=Math.max(0,e.clientY-drag.y); sheet.style.transform=`translateY(${drag.dy}px)`; });
+const endDrag = ()=>{ if(!drag) return; sheet.style.transition=''; sheet.style.transform=''; if(drag.dy>90) closeSheet(); drag=null; };
+sheet.addEventListener('pointerup', endDrag); sheet.addEventListener('pointercancel', endDrag);
+
+// ===== THANH ĐỔI PHƯƠNG ÁN (chỉ có trong prototype) =====
+function setVariant(dir){
+  const i = VARIANTS.findIndex(v=>v.key===state.variant);
+  state.variant = VARIANTS[(i + (dir==='next'?1:-1) + VARIANTS.length) % VARIANTS.length].key;
+  state.tab='home'; state.filterStatus='all';
+  params.set('variant', state.variant); history.replaceState(null,'','?'+params.toString());
+  render();
+}
+function renderSwitcher(){
+  return; // đã chốt một phương án, không còn thanh đổi
+  let s = $('#switcher');
+  if (!s){ s=document.createElement('div'); s.id='switcher'; s.className='switcher'; document.body.appendChild(s); }
+  const v = VARIANTS.find(x=>x.key===state.variant);
+  s.innerHTML = `<button data-v="prev" aria-label="Phương án trước">◀</button><span>Trang chủ ${v.key} · ${v.name}</span><button data-v="next" aria-label="Phương án sau">▶</button>`;
+}
+document.addEventListener('keydown', e=>{
+  if (e.target.closest('input,textarea,[contenteditable]')) return;
+  if (e.key==='Escape') closeSheet();
+});
+
+// ===== KHỞI ĐỘNG =====
+const hr = new Date().getHours();
+$('#greet').textContent = (hr<11?'Chào buổi sáng':hr<14?'Chào buổi trưa':hr<18?'Chào buổi chiều':'Chào buổi tối') + ', bạn';
+const splash = $('#splash');
+const hideSplash = ()=>{ if (splash.classList.contains('hide')) return; splash.classList.add('hide'); render(); };
+splash.addEventListener('click', hideSplash);
+setTimeout(hideSplash, REDUCED ? 300 : 1500);
+updateChrome();
+// Trang giới thiệu (khung ngoài) gửi lệnh để nhảy tới một màn hình
+function go(n){
+  hideSplash(); closeSheet(); state.filterRegion='all'; state.filterStatus='all'; state.shopOnly=false; state.q='';
+  if (n==='map'){ state.tab='cases'; render(); }
+  else if (n==='detail'){ state.tab='cases'; render(); openCase(11); }
+  else if (n==='reg'){ state.tab='cases'; render(); state.reg={caseId:11, step:1, kind:null}; regSheet(); }
+  else if (n==='push'){ state.tab='me'; render(); setTimeout(()=>toast('🔔','Hoàn cảnh cần giúp gấp · Nghệ An','Gia đình 5 người, nhà sập sau mưa lũ. Chạm để xem.',6), 700); }
+  else if (n==='me'){ state.tab='me'; render(); }
+  else { state.tab='home'; render(); }
+}
+window.addEventListener('message', e=>{ if (e.data && typeof e.data.go==='string') go(e.data.go); });
+// ?shot=home|map|detail|push : dựng sẵn một màn hình, tắt chuyển động, để chụp ảnh đưa vào slide
+const shot = params.get('shot');
+if (shot){
+  document.documentElement.classList.add('noanim'); hideSplash();
+  if (shot==='map'){ state.tab='cases'; state.filterRegion='hcm'; render(); }
+  if (shot==='detail'){ openCase(11); sheet.scrollTop=150; }
+  if (shot==='push'){ state.tab='me'; render(); main.scrollTop=330; toast('🔔','Hoàn cảnh cần giúp gấp · Nghệ An','Gia đình 5 người, nhà sập sau mưa lũ. Chạm để xem.',6); }
+}
+</script>
+</body>
+</html>

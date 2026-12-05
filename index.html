@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Đề xuất app NTCM – xem và dùng thử</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Bố cục: cột trái là phần giới thiệu để đọc, cột phải là điện thoại demo dính theo màn hình. Ở điện thoại: hai tab Giới thiệu / Dùng thử. */
+:root{
+  --paper:#f6f5f2; --panel:#ffffff; --ink:#1f2421; --soft:#5b635e; --line:#e2e0da;
+  --accent:#c2410c; --accent-soft:#fbe6da; --note:#fff4d6; --note-ink:#7a4b00;
+  --display:"Be Vietnam Pro",system-ui,"Segoe UI",Arial,sans-serif;
+  --body:"Be Vietnam Pro",system-ui,"Segoe UI",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#161816; --panel:#202421; --ink:#eef0ec; --soft:#a7aea8; --line:#333834;
+    --accent:#fb923c; --accent-soft:#3d2616; --note:#3a2f12; --note-ink:#f6d58a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#161816; --panel:#202421; --ink:#eef0ec; --soft:#a7aea8; --line:#333834;
+  --accent:#fb923c; --accent-soft:#3d2616; --note:#3a2f12; --note-ink:#f6d58a; color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font:16px/1.6 var(--body)}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.wrap{max-width:1180px;margin:0 auto;padding:32px 24px 64px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:56px;align-items:start}
+.read{display:flex;flex-direction:column;gap:40px;min-width:0}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:800 40px/1.15 var(--display);letter-spacing:-.02em;text-wrap:balance;margin-top:8px}
+h2{font:800 24px/1.25 var(--display);text-wrap:balance}
+h3{font:700 17px/1.35 var(--display)}
+p{max-width:62ch}
+.lead{font-size:18px;color:var(--soft);margin-top:12px}
+.note{background:var(--note);color:var(--note-ink);border-radius:12px;padding:14px 16px;font-size:14.5px;line-height:1.5}
+.note b{font-weight:700}
+section{display:flex;flex-direction:column;gap:16px}
+
+.steps{display:flex;flex-direction:column;gap:10px;list-style:none;counter-reset:s}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 12px;counter-increment:s}
+.step::before{content:counter(s);grid-row:1 / span 3;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;display:grid;place-items:center}
+.step p{color:var(--soft);font-size:15px}
+.go{justify-self:start;margin-top:8px;background:var(--accent);color:#fff;border:0;border-radius:99px;padding:8px 16px;font-weight:700;font-size:14.5px}
+:root[data-theme="dark"] .go{color:#1a1206}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .go{color:#1a1206}}
+.go:hover{filter:brightness(1.08)}
+
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.box p{color:var(--soft);font-size:15px;margin-top:4px}
+.tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+td:first-child{font-weight:700}
+td{color:var(--soft)} td:first-child{color:var(--ink)}
+.asks{display:flex;flex-direction:column;gap:8px;padding-left:22px}
+.asks li{padding-left:4px}
+
+.try{position:sticky;top:16px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.device{width:100%;height:min(820px,calc(100vh - 80px));border-radius:36px;background:#1f2421;padding:9px;box-shadow:0 24px 60px rgba(0,0,0,.22)}
+.device iframe{width:100%;height:100%;border:0;border-radius:28px;background:#faf6f0;display:block}
+.cap{font-size:13.5px;color:var(--soft);text-align:center}
+
+.switch{display:none}
+@media (max-width:900px){
+  .wrap{display:block;padding:0}
+  .switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;position:sticky;top:0;z-index:5;background:var(--paper);padding:8px 16px;border-bottom:1px solid var(--line)}
+  .switch button{border:0;background:none;padding:9px 0;border-radius:10px;font-weight:700;color:var(--soft)}
+  .switch button[aria-pressed="true"]{background:var(--accent);color:#fff}
+  .read{padding:20px 16px 48px;gap:32px}
+  h1{font-size:30px}
+  .pair{grid-template-columns:1fr}
+  .try{position:static;padding:8px 8px 0}
+  .device{height:calc(100vh - 72px);border-radius:22px;padding:5px;box-shadow:none}
+  .device iframe{border-radius:18px}
+  .cap{display:none}
+  body[data-view="read"] .try{position:absolute;left:-9999px;width:360px}
+  body[data-view="try"] .read{display:none}
+}
+@media (prefers-reduced-motion:no-preference){.go,.switch button{transition:filter .15s,background .15s}}
+</style>
+</head>
+<body data-view="read">
+<div class="switch" role="group" aria-label="Chọn phần muốn xem">
+  <button id="tab-read" aria-pressed="true">Giới thiệu</button>
+  <button id="tab-try" aria-pressed="false">Dùng thử</button>
+</div>
+<div class="wrap">
+  <main class="read">
+    <header>
+      <div class="eyebrow">Đề xuất trình ban quản trị</div>
+      <h1>App điện thoại cho Người Tôi Cưu Mang</h1>
+      <p class="lead">Trang này vừa là bản giới thiệu, vừa có bản demo bấm thử được. Mỗi mục bên dưới có một nút đưa demo tới đúng màn hình đang nói tới.</p>
+    </header>
+
+    <p class="note"><b>Đây là bản đề xuất của một thành viên, chưa phải ứng dụng chính thức của Người Tôi Cưu Mang.</b> Mọi hoàn cảnh, gánh hàng và con số trong demo đều là dữ liệu mẫu hư cấu. Demo không gửi thông tin đi đâu.</p>
+
+    <section>
+      <h2>Ý chính</h2>
+      <p>Giữ nguyên diễn đàn, thêm một cánh cửa trên điện thoại. App đọc nội dung từ diễn đàn. Ban quản trị vẫn đăng bài, xác minh và quản lý ở nơi đang làm.</p>
+      <p>Diễn đàn hiện chưa có biểu tượng cài lên màn hình điện thoại, chưa có thông báo khi có hoàn cảnh mới và chưa có ứng dụng trên Google Play hay App Store.</p>
+    </section>
+
+    <section>
+      <h2>Thử sáu màn hình theo thứ tự</h2>
+      <ol class="steps">
+        <li class="step"><h3>Trang chủ</h3><p>Mở app là thấy hoàn cảnh cần giúp gấp. Bên dưới có bốn lối tắt và mục Gánh mưu sinh. Thử vuốt ngang thẻ màu cam.</p><button class="go" data-go="home">Về trang chủ</button></li>
+        <li class="step"><h3>Hoàn cảnh theo vùng miền</h3><p>Sáu vùng của diễn đàn xếp từ Bắc vào Nam. Thử chạm một vùng, rồi chạm nút Quanh tôi.</p><button class="go" data-go="map">Mở bản đồ vùng</button></li>
+        <li class="step"><h3>Chi tiết một hoàn cảnh</h3><p>Có thanh tiến trình bốn mốc, ngày kiểm tra gần nhất, nút báo sai thông tin và khối Gánh mưu sinh. Thử bấm trái tim Theo dõi.</p><button class="go" data-go="detail">Mở một hoàn cảnh</button></li>
+        <li class="step"><h3>Đăng ký cưu mang</h3><p>Ba bước: chọn cách giúp, viết lời nhắn, màn cảm ơn. Không bước nào hỏi số tiền. Đăng ký gửi về ban quản trị để xác nhận trước.</p><button class="go" data-go="reg">Mở form đăng ký</button></li>
+        <li class="step"><h3>Thông báo đẩy</h3><p>Hoàn cảnh gấp báo thẳng lên điện thoại. Sau khi bấm nút, chạm vào thông báo để mở đúng hoàn cảnh.</p><button class="go" data-go="push">Gửi thử một thông báo</button></li>
+        <li class="step"><h3>Chữ to và giao diện tối</h3><p>Hai nút bật tắt ở cuối tab Của tôi, để người lớn tuổi đọc dễ hơn.</p><button class="go" data-go="me">Mở tab Của tôi</button></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Bốn điều app cam kết giữ</h2>
+      <div class="pair">
+        <div class="box"><h3>Không thay diễn đàn</h3><p>Nội dung vẫn đăng và quản lý trên diễn đàn. App chỉ hiển thị lại cho dễ xem.</p></div>
+        <div class="box"><h3>Không thu tiền trong app</h3><p>Không có cổng thanh toán. Việc ủng hộ vẫn theo cách nhóm đang làm.</p></div>
+        <div class="box"><h3>Ban quản trị giữ quyền</h3><p>Hoàn cảnh nào hiện, nhãn nào gắn, đăng ký nào được kết nối đều do ban quản trị quyết định.</p></div>
+        <div class="box"><h3>Nhóm đứng tên</h3><p>Tài khoản phát hành, tên miền và dữ liệu thuộc về nhóm, không thuộc về người làm app.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Lộ trình</h2>
+      <div class="tablewrap"><table>
+        <tr><th>Giai đoạn</th><th>Làm gì</th><th>Ước tính</th><th>Cần từ ban quản trị</th></tr>
+        <tr><td>1 · Cài lên màn hình</td><td>Web cài được như một app, đọc được khi mạng yếu.</td><td>2–3 tuần</td><td>Quyền quản trị kỹ thuật của diễn đàn</td></tr>
+        <tr><td>2 · Lên kho ứng dụng</td><td>Phát hành trên Google Play và App Store, thêm thông báo đẩy.</td><td>3–4 tuần</td><td>Tài khoản phát hành đứng tên nhóm</td></tr>
+        <tr><td>3 · App riêng (tùy chọn)</td><td>Lọc theo tỉnh, theo dõi hoàn cảnh đang cưu mang, thu chi dạng bảng.</td><td>2–4 tháng</td><td>Quyết định sau hai bước đầu</td></tr>
+      </table></div>
+      <p style="color:var(--soft);font-size:14.5px">Thời gian là ước tính của người đề xuất. Dừng được ở bất kỳ bước nào, diễn đàn không bị ảnh hưởng.</p>
+    </section>
+
+    <section>
+      <h2>Xin ban quản trị cho ý kiến</h2>
+      <ol class="asks">
+        <li>Có đồng ý chủ trương làm app cho nhóm không.</li>
+        <li>Ai là đầu mối kỹ thuật, và cấp quyền quản trị diễn đàn ở mức nào.</li>
+        <li>Ai đứng tên tài khoản phát hành trên Google Play và App Store.</li>
+        <li>Góp ý cho bản demo: giữ gì, bỏ gì, thêm gì.</li>
+      </ol>
+    </section>
+  </main>
+
+  <aside class="try" aria-label="Bản demo dùng thử">
+    <div class="device"><iframe id="demo" src="demo.html" title="Bản demo app, bấm thử được"></iframe></div>
+    <p class="cap">Bản demo chạy thật. Bấm trực tiếp trong khung điện thoại.</p>
+  </aside>
+</div>
+<script>
+const demo = document.getElementById('demo');
+const tabs = {read:document.getElementById('tab-read'), try:document.getElementById('tab-try')};
+function view(v){
+  document.body.dataset.view = v;
+  tabs.read.setAttribute('aria-pressed', v==='read');
+  tabs.try.setAttribute('aria-pressed', v==='try');
+  if (v==='try') window.scrollTo(0,0);
+}
+tabs.read.addEventListener('click', ()=>view('read'));
+tabs.try.addEventListener('click', ()=>view('try'));
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  demo.contentWindow.postMessage({go:b.dataset.go}, '*');
+  if (matchMedia('(max-width:900px)').matches) view('try');
+});
+</script>
+</body>
+</html>
