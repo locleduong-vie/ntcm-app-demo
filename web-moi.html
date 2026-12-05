@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE – bản xem thử giao diện web mới cho diễn đàn NTCM, để trình ban quản trị.
+  Hoàn cảnh, tin và thu chi là DỮ LIỆU MẪU hư cấu. Tên chuyên mục lấy theo diễn đàn hiện có.
+  Không lưu gì, tải lại là về ban đầu. Các trang: #home, #hoan-canh, #hc-<id>, #thu-chi, #ung-ho
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Web NTCM mới – bản xem thử</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Bố cục: thanh đầu gọn, trang chủ dẫn bằng hoàn cảnh cần giúp, danh sách chuyên mục cũ vẫn còn ở cuối trang. */
+:root{
+  --green:#1e6b3c; --green-2:#2f9e4f; --leaf:#e7f3e3; --deep:#123f25;
+  --ink:#17231b; --soft:#56635a; --paper:#f7f8f4; --panel:#fff; --line:#dfe5db;
+  --urgent:#b3261e; --urgent-soft:#fde8e6; --warn:#8a5a00; --warn-soft:#fdf0cf; --done:#4b5563; --done-soft:#e8eaed;
+  --font:"Be Vietnam Pro",system-ui,"Segoe UI",Arial,sans-serif; --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font:16px/1.6 var(--font)}
+html.big body{font-size:18.5px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+a{color:var(--green);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid var(--green-2);outline-offset:2px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+h1{font-size:2.75em;line-height:1.12;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.6em;line-height:1.25;font-weight:800;text-wrap:balance}
+h3{font-size:1.06em;line-height:1.35;font-weight:700}
+.meta{color:var(--soft);font-size:.875em}
+.eyebrow{font-size:.8em;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+
+/* Thanh đầu */
+.demo-strip{background:var(--warn-soft);color:var(--warn);font-size:.8em;text-align:center;padding:5px 12px;font-weight:600}
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:18px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--ink);font-size:1.05em;white-space:nowrap}
+.brand:hover{text-decoration:none}
+.mark{width:40px;height:40px;border-radius:12px;background:var(--green);display:grid;place-items:center}
+.mark svg{width:24px;height:24px;fill:#fff}
+.brand small{display:block;font-weight:500;color:var(--soft);font-size:.72em;line-height:1.2}
+nav.main{display:flex;gap:4px;margin-left:8px}
+nav.main a{white-space:nowrap;padding:8px 12px;border-radius:99px;color:var(--ink);font-weight:600;font-size:.94em}
+nav.main a:hover{background:var(--leaf);text-decoration:none}
+nav.main a.on{background:var(--leaf);color:var(--green)}
+.search{margin-left:auto;flex:0 1 240px;min-width:0;padding:9px 14px;border-radius:99px;border:1px solid var(--line);font:inherit;font-size:.92em;background:var(--paper);color:inherit}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);font-weight:800;flex:none}
+.icon-btn[aria-pressed="true"]{background:var(--green);color:#fff;border-color:var(--green)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:99px;font-weight:700;white-space:nowrap;transition:transform .15s,filter .15s}
+.btn:hover{text-decoration:none;filter:brightness(1.06)}
+.btn:active{transform:scale(.97)}
+.btn-p{background:var(--green);color:#fff}
+.btn-g{border:1.5px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn-w{background:#fff;color:var(--deep)}
+
+/* Hero */
+.hero{background:linear-gradient(135deg,var(--deep),var(--green));color:#fff;position:relative;overflow:hidden}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:60% 0 60% 0;background:rgba(255,255,255,.07)}
+.hero::before{width:340px;height:340px;right:-90px;top:-120px;transform:rotate(20deg)}
+.hero::after{width:220px;height:220px;left:-70px;bottom:-90px;transform:rotate(-30deg)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center;padding-top:56px;padding-bottom:56px;position:relative;z-index:1}
+.hero .eyebrow{color:#bfe6c3}
+.hero p.lead{font-size:1.15em;opacity:.92;margin:14px 0 24px;max-width:46ch}
+.hero .row{display:flex;gap:10px;flex-wrap:wrap}
+.btn-o{border:1.5px solid rgba(255,255,255,.55);color:#fff}
+.feature{background:#fff;color:var(--ink);border-radius:22px;padding:22px;box-shadow:0 24px 50px rgba(0,0,0,.25);text-align:left;width:100%;display:block;transition:transform .25s var(--ease)}
+.feature:hover{transform:translateY(-4px)}
+.feature .face{font-size:54px;line-height:1;float:right;margin-left:12px}
+.feature h3{font-size:1.25em;margin:8px 0 6px}
+
+/* Số liệu */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:-34px;position:relative;z-index:2}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;text-align:center;box-shadow:0 8px 24px rgba(18,63,37,.08)}
+.stat b{display:block;font-size:1.9em;font-weight:800;color:var(--green);line-height:1.15;font-variant-numeric:tabular-nums}
+section.blk{padding:56px 0 0}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+
+/* Thẻ hoàn cảnh */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.chip{padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:.9em;font-weight:500;transition:background .2s,color .2s}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden;text-align:left;display:flex;flex-direction:column;transition:transform .25s var(--ease),box-shadow .25s}
+.card:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(18,63,37,.12)}
+.cover{height:120px;display:flex;align-items:flex-end;justify-content:space-between;padding:12px 14px;position:relative}
+.cover em{font-style:normal;font-size:60px;position:absolute;right:16px;top:14px;line-height:1}
+.place{background:#fff;border-radius:99px;padding:3px 11px;font-size:.8em;font-weight:600}
+.cbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.badge{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;font-size:.75em;font-weight:700;padding:2px 10px;border-radius:99px;line-height:1.7}
+.b-ok{background:var(--leaf);color:var(--green)} .b-wait{background:var(--warn-soft);color:var(--warn)} .b-urgent{background:var(--urgent-soft);color:var(--urgent)} .b-done{background:var(--done-soft);color:var(--done)}
+.b-urgent::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 currentColor}70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.enter{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*50ms)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+
+/* Vùng miền, chương trình */
+.regions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.region{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;color:#fff;text-align:left;transition:transform .2s var(--ease)}
+.region:hover{transform:translateY(-3px)}
+.region b{flex:none;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:1.15em}
+.region span{font-weight:600;line-height:1.3}
+.region u{display:block;text-decoration:none;font-weight:500;font-size:.82em;opacity:.9}
+.progs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.prog{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 10px;text-align:center;font-weight:600;font-size:.9em;line-height:1.3;transition:transform .2s var(--ease),border-color .2s}
+.prog:hover{transform:translateY(-3px);border-color:var(--green-2)}
+.prog i{font-style:normal;display:block;font-size:30px;margin-bottom:6px}
+
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px}
+.newsrow{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.newsrow:last-child{border:0}
+.newsrow i{font-style:normal;flex:none;width:46px;height:46px;border-radius:14px;background:var(--leaf);display:grid;place-items:center;font-size:22px}
+.sk{display:inline-block;height:12px;width:64px;border-radius:6px;background:linear-gradient(90deg,var(--line) 25%,var(--paper) 50%,var(--line) 75%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+table{width:100%;border-collapse:collapse;font-size:.94em}
+th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}
+th{font-size:.8em;text-transform:uppercase;letter-spacing:.06em;color:var(--green)}
+td.n,th.n{text-align:right}
+
+/* Diễn đàn đầy đủ */
+details{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
+summary{padding:14px 18px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--green);font-size:1.3em;line-height:1}
+details[open] summary::after{content:"–"}
+.boards{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 16px}
+.boards span{background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:.86em}
+
+/* Trang chi tiết */
+.crumb{font-size:.86em;color:var(--soft);padding:22px 0 14px}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:28px;align-items:start}
+.sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.sum .face{width:96px;height:96px;border-radius:28px;display:grid;place-items:center;font-size:50px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.fact{background:var(--paper);border-radius:14px;padding:12px}
+.fact b{display:block}
+.steps{display:flex;margin:22px 0 4px}
+.step{flex:1;text-align:center;font-size:.8em;line-height:1.3;color:var(--soft);position:relative;padding-top:24px}
+.step::before{content:"";position:absolute;top:4px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--line);z-index:1}
+.step::after{content:"";position:absolute;top:10px;left:-50%;width:100%;height:2px;background:var(--line)}
+.step:first-child::after{display:none}
+.step.done{color:var(--green)} .step.done::before,.step.done::after{background:var(--green-2)}
+.step.now{color:var(--ink);font-weight:700} .step.now::before{background:var(--green);box-shadow:0 0 0 5px var(--leaf)} .step.now::after{background:var(--green-2)}
+.tl{list-style:none;border-left:2px solid var(--line);margin:8px 0 0 8px;padding-left:22px;display:flex;flex-direction:column;gap:18px}
+.tl li{position:relative}
+.tl li::before{content:"";position:absolute;left:-29px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--green-2);border:3px solid var(--panel)}
+.side{position:sticky;top:88px;display:flex;flex-direction:column;gap:10px}
+.side .btn{width:100%}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,160%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;max-width:min(92vw,460px);font-size:.92em;transition:transform .4s var(--ease);z-index:50;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+
+.only-m{display:none}
+footer{margin-top:64px;background:var(--deep);color:#d7e8d9;padding:32px 0;font-size:.9em}
+footer a{color:#fff}
+
+@media (max-width:900px){
+  .bar{gap:8px;height:auto;flex-wrap:wrap;padding-top:8px}
+  nav.main{order:5;width:100%;margin:0;overflow-x:auto;padding-bottom:6px}
+  nav.main a{padding:6px 12px;white-space:nowrap;font-size:.88em}
+  .brand{min-width:0;flex:1 1 0;font-size:.95em}
+  .brand>span:last-child{overflow:hidden;text-overflow:ellipsis}
+  .brand small{display:none}
+  .mark{flex:none;width:36px;height:36px}
+  .bar .btn{padding:9px 14px;font-size:.9em}
+  .stats{gap:10px}
+  .stat{padding:14px 8px;min-width:0}
+  .stat b{font-size:1.45em}
+  .side{top:auto}
+  .only-m{display:inline}
+  .brand{font-size:.84em;gap:8px}
+  h2{font-size:1.35em}
+  .sum{gap:12px}
+  .sum .face{width:64px;height:64px;border-radius:20px;font-size:34px}
+  nav.main{scrollbar-width:none}
+  .hide-m{display:none}
+  h1{font-size:2em}
+  .hero .wrap{grid-template-columns:1fr;gap:26px;padding-top:34px;padding-bottom:54px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid,.regions{grid-template-columns:1fr}
+  .progs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .two,.detail{grid-template-columns:1fr}
+  .side{position:static}
+  .facts{grid-template-columns:1fr}
+  section.blk{padding-top:40px}
+  .tablewrap{overflow-x:auto}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="demo-strip">Bản xem thử giao diện web mới, chưa phải web chính thức. Hoàn cảnh, tin và thu chi là dữ liệu mẫu.</div>
+<header class="top"><div class="wrap bar">
+  <a class="brand" href="#home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21s-7.500-4.600-9.500-9.300C1 8 3.200 4.500 6.700 4.500c2 0 3.600 1 4.300 2.400h2c.7-1.400 2.300-2.400 4.300-2.400C20.800 4.500 23 8 21.500 11.700 19.500 16.400 12 21 12 21z"/></svg></span><span>Người Tôi Cưu Mang<small>Tin vào lòng nhân ái</small></span></a>
+  <nav class="main" id="nav">
+    <a href="#hoan-canh" data-nav="list">Hoàn cảnh</a>
+    <a href="#chuong-trinh" data-nav="prog">Chương trình</a>
+    <a href="#thu-chi" data-nav="ledger">Thu chi</a>
+    <a href="#dien-dan" data-nav="forum">Diễn đàn</a>
+  </nav>
+  <input class="search hide-m" id="q" type="search" placeholder="Tìm hoàn cảnh, tỉnh, chương trình…" aria-label="Tìm kiếm">
+  <button class="icon-btn" id="big" aria-pressed="false" aria-label="Bật chữ to" title="Chữ to">A+</button>
+  <a class="btn btn-p" href="#ung-ho" aria-label="Tôi muốn giúp"><span class="hide-m">Tôi muốn giúp</span><span class="only-m">Giúp đỡ</span></a>
+</div></header>
+<main id="view"></main>
+<footer><div class="wrap">Người Tôi Cưu Mang · Tin vào lòng nhân ái · <a href="#dien-dan">Vào diễn đàn đầy đủ</a><br><span style="opacity:.75">Bản xem thử do một thành viên đề xuất. Mọi hoàn cảnh trên trang là hư cấu.</span></div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// ===== DỮ LIỆU MẪU (hư cấu) =====
+const REGIONS = [
+  {id:'bac', name:'Trung du & miền núi phía Bắc', color:'#0f766e'},
+  {id:'hn',  name:'Hà Nội & đồng bằng sông Hồng', color:'#1d4ed8'},
+  {id:'btb', name:'Bắc Trung Bộ', color:'#7c3aed'},
+  {id:'ntb', name:'Nam Trung Bộ & Tây Nguyên', color:'#b45309'},
+  {id:'hcm', name:'TP HCM & miền Đông', color:'#be123c'},
+  {id:'cl',  name:'Đồng bằng sông Cửu Long', color:'#15803d'},
+];
+const STATUS = {wait:{label:'Chờ xác minh',cls:'b-wait'}, ok:{label:'Đã xác minh',cls:'b-ok'}, urgent:{label:'Cần giúp gấp',cls:'b-urgent'}, done:{label:'Đã có người cưu mang',cls:'b-done'}};
+const CASES = [
+  {id:1, icon:'👵', title:'Cụ bà 78 tuổi sống một mình, mắt kém', region:'btb', place:'Hà Tĩnh', status:'urgent', days:1, need:'Tiền ăn hằng tháng, thuốc mắt', story:'Cụ sống một mình trong căn nhà cấp bốn đã xuống cấp. Con cái mất sớm, cụ không còn sức làm vườn. Hàng xóm thỉnh thoảng mang cơm sang.'},
+  {id:6, icon:'🏚️', title:'Gia đình 5 người, nhà sập sau mưa lũ', region:'btb', place:'Nghệ An', status:'urgent', days:1, need:'Sửa mái nhà trước mùa mưa', story:'Mái nhà sập một nửa sau đợt mưa lớn. Cả nhà đang ở tạm nhà người quen.'},
+  {id:2, icon:'👦', title:'Em học sinh lớp 7 mồ côi cha, mẹ bệnh', region:'cl', place:'Đồng Tháp', status:'ok', days:2, need:'Học phí, sách vở năm học', story:'Mẹ em bị bệnh thận, chạy thận mỗi tuần. Em vẫn đi học đều và học khá, sau giờ học phụ mẹ bán vé số.'},
+  {id:11, icon:'👵', title:'Bà 74 tuổi bán xôi sáng nuôi cháu ăn học', region:'hcm', place:'TP HCM', status:'ok', days:2, need:'Ghé mua ủng hộ, học phí cho cháu', story:'Bà bán xôi hơn hai mươi năm. Cháu ngoại học lớp 9, ở với bà từ nhỏ.'},
+  {id:3, icon:'👨‍🦽', title:'Chú 52 tuổi liệt hai chân sau tai nạn lao động', region:'hcm', place:'TP HCM', status:'ok', days:3, need:'Xe lăn, vốn bán hàng nhỏ', story:'Sau tai nạn, chú không còn đi làm thợ hồ được. Chú muốn có chiếc xe lăn và chút vốn để bán nước trước nhà.'},
+  {id:4, icon:'👧', title:'Hai chị em ở với bà ngoại 70 tuổi', region:'ntb', place:'Gia Lai', status:'wait', days:0, need:'Tiền ăn, quần áo ấm', story:'Bố mẹ đi làm xa và không còn liên lạc. Bà ngoại nhặt ve chai nuôi hai cháu.'},
+  {id:5, icon:'👴', title:'Ông 81 tuổi chăm vợ nằm liệt giường', region:'btb', place:'TP Huế', status:'ok', days:4, need:'Bỉm, sữa, tiền thuốc', story:'Bà bị tai biến đã 3 năm. Ông tự chăm, sống bằng trợ cấp người cao tuổi.'},
+  {id:7, icon:'🧒', title:'Bé 6 tuổi cần phẫu thuật tim', region:'hn', place:'Hà Nội', status:'wait', days:0, need:'Phần chi phí bảo hiểm không chi trả', story:'Bé được chẩn đoán thông liên thất, bác sĩ hẹn mổ trong tháng tới.'},
+  {id:10, icon:'👦', title:'Em sinh viên năm nhất nhà nghèo', region:'bac', place:'Hà Giang', status:'ok', days:6, need:'Tiền trọ học kỳ đầu', story:'Em đỗ đại học ở Hà Nội nhưng gia đình không đủ tiền cho em xuống học.'},
+  {id:8, icon:'👩', title:'Mẹ đơn thân nuôi con khuyết tật', region:'cl', place:'Cần Thơ', status:'done', days:9, need:'Đã có người nhận cưu mang hằng tháng', story:'Chị làm thuê theo ngày, con trai bị bại não cần người chăm suốt ngày.'},
+];
+const NEWS = [
+  ['📢','Lịch trao quà Thứ Bảy Yêu Thương tháng 12','Thông báo · 05/12'],
+  ['🍚','Quán cơm 2.000 đồng: cần thêm tình nguyện viên ca trưa','Quán cơm 2.000 đồng · 03/12'],
+  ['🦽','Đã trao 12 xe lăn tại Nghệ An','Tặng xe lăn – xe lắc · 28/11'],
+  ['🏠','Khánh thành Ngôi nhà mơ ước số mới','Ngôi nhà mơ ước · 20/11'],
+];
+const PROGRAMS = [['🍚','Quán cơm 2.000 đồng'],['🥣','Nồi cháo từ thiện'],['🏠','Ngôi nhà mơ ước'],['🦽','Tặng xe lăn – xe lắc'],['🚐','Chuyến xe Nhân Ái'],['💛','Thứ Bảy Yêu Thương']];
+// Cây chuyên mục giữ theo diễn đàn hiện có
+const FORUM = [
+  ['Thông tin – Hoạt động',['Thông báo','Giới thiệu về NTCM','Ý kiến đóng góp','Cập nhật chuyển Tiền, Hàng và Thu – Chi','Quán cơm 2.000 đồng','Suất cơm miễn phí cho bệnh nhân nghèo','Ngôi nhà mơ ước','Nồi cháo từ thiện','Ngân hàng từ thiện','Mai táng từ thiện','Thứ Bảy Yêu Thương','Xe Nhân Ái','Tặng xe lăn – xe lắc','Các chương trình khác']],
+  ['Chia sẻ yêu thương',['Hoàn cảnh chờ xác minh','Hoàn cảnh đã xác minh','Chưa cần giúp đỡ','Cần giúp đỡ','Mong kết nối','Đăng ký cưu mang','Thống kê cưu mang','Góc tưởng nhớ']],
+  ['Người được giúp đỡ',REGIONS.map(r=>r.name)],
+  ['Cuộc sống quanh ta',['Văn nghệ','Văn học – Thơ ca','Tâm sự – Chia sẻ','Kỹ năng sống','Tin học – Ngoại ngữ','Quán trà NTCM']],
+];
+
+const $ = s => document.querySelector(s);
+const view = $('#view');
+const state = {region:'all', status:'all', q:''};
+const REDUCED = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const regionOf = id => REGIONS.find(r=>r.id===id);
+const ago = d => d===0?'Hôm nay':d===1?'Hôm qua':d+' ngày trước';
+const badge = s => `<span class="badge ${STATUS[s].cls}">${STATUS[s].label}</span>`;
+const open = CASES.filter(c=>c.status!=='done');
+
+function card(c,i){
+  const r = regionOf(c.region);
+  return `<a class="card enter" style="--i:${Math.min(i,8)}" href="#hc-${c.id}">
+    <div class="cover" style="background:linear-gradient(135deg,${r.color}33,${r.color}10)"><span class="place">📍 ${esc(c.place)}</span><em>${c.icon}</em></div>
+    <div class="cbody">${badge(c.status)}<h3>${esc(c.title)}</h3><div class="meta">Cần: ${esc(c.need)}</div><div class="meta" style="margin-top:auto">Cập nhật ${ago(c.days).toLowerCase()}</div></div></a>`;
+}
+function filtered(){
+  const q = state.q.trim().toLowerCase();
+  return CASES.filter(c=>(state.region==='all'||c.region===state.region)&&(state.status==='all'||c.status===state.status)&&(!q||(c.title+c.place+c.need).toLowerCase().includes(q)));
+}
+const chips = (attr,items,cur) => `<div class="chips">${items.map(([k,l])=>`<button class="chip ${cur===k?'on':''}" data-${attr}="${k}">${l}</button>`).join('')}</div>`;
+const gridHTML = list => list.length ? list.map(card).join('') : '<p class="meta">Không có hoàn cảnh khớp bộ lọc.</p>';
+
+// ===== CÁC TRANG =====
+function pageHome(){
+  const top = CASES.find(c=>c.status==='urgent');
+  return `<div class="hero"><div class="wrap">
+    <div><div class="eyebrow">20 năm · cùng nhìn lại</div>
+      <h1>Mỗi hoàn cảnh có một người đứng sau cưu mang</h1>
+      <p class="lead">Hoàn cảnh được tình nguyện viên đến tận nơi xác minh, thu chi đăng công khai từng tháng.</p>
+      <div class="row"><a class="btn btn-w" href="#hoan-canh">Xem hoàn cảnh cần giúp</a><a class="btn btn-o" href="#ung-ho">Cách ủng hộ</a></div></div>
+    <a class="feature" href="#hc-${top.id}"><span class="face">${top.icon}</span>${badge(top.status)}
+      <h3>${esc(top.title)}</h3><div class="meta">📍 ${esc(top.place)} · cần: ${esc(top.need)}</div>
+      <span class="btn btn-p" style="margin-top:16px">Xem hoàn cảnh →</span></a>
+  </div></div>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><b data-count="20">0</b><span class="meta">năm hoạt động</span></div>
+      <div class="stat"><b data-count="5638">0</b><span class="meta">chủ đề trên diễn đàn</span></div>
+      <div class="stat"><b data-count="139519">0</b><span class="meta">bài viết</span></div>
+      <div class="stat"><b data-count="1940">0</b><span class="meta">thành viên</span></div>
+    </div>
+    <p class="meta" style="text-align:center;margin-top:8px">Số chủ đề, bài viết, thành viên theo trang Thống kê của diễn đàn, xem ngày 05/12/2026.</p>
+
+    <section class="blk"><div class="head"><div><div class="eyebrow">Chia sẻ yêu thương</div><h2>Hoàn cảnh đang cần giúp</h2></div><a href="#hoan-canh">Xem tất cả ${open.length} hoàn cảnh →</a></div>
+      <div class="grid">${open.slice(0,6).map(card).join('')}</div></section>
+
+    <section class="blk"><div class="head"><div><div class="eyebrow">Người được giúp đỡ</div><h2>Xem theo vùng miền</h2></div></div>
+      <div class="regions">${REGIONS.map(r=>{const n=open.filter(c=>c.region===r.id).length,u=open.filter(c=>c.region===r.id&&c.status==='urgent').length;
+        return `<button class="region" style="background:${r.color}" data-goregion="${r.id}"><b>${n}</b><span>${r.name}<u>${u?`⚠ ${u} cần giúp gấp`:'hoàn cảnh đang chờ'}</u></span></button>`;}).join('')}</div></section>
+
+    <section class="blk" id="chuong-trinh"><div class="head"><div><div class="eyebrow">Thông tin – Hoạt động</div><h2>Các chương trình của nhóm</h2></div></div>
+      <div class="progs">${PROGRAMS.map(([i,l])=>`<button class="prog" data-toast="Bản thật mở trang riêng của chương trình “${l}”, có ảnh và các lần cập nhật."><i>${i}</i>${l}</button>`).join('')}</div></section>
+
+    <section class="blk"><div class="two">
+      <div class="panel"><div class="head" style="margin-bottom:6px"><h2>Tin mới</h2></div>
+        ${NEWS.map(([i,t,m])=>`<div class="newsrow"><i>${i}</i><div><h3>${t}</h3><div class="meta">${m}</div></div></div>`).join('')}</div>
+      <div class="panel"><div class="eyebrow">Minh bạch</div><h2 style="margin:4px 0 10px">Thu chi công khai</h2>
+        <p class="meta">Mỗi tháng một bảng tổng hợp theo chương trình, kèm link về bài gốc trên diễn đàn.</p>
+        <a class="btn btn-g" style="margin-top:16px" href="#thu-chi">Xem bảng thu chi</a></div>
+    </div></section>
+
+    <section class="blk" id="dien-dan"><div class="head"><div><div class="eyebrow">Giữ nguyên như cũ</div><h2>Diễn đàn đầy đủ</h2></div><span class="meta">Bốn nhóm chuyên mục quen thuộc, bấm để mở.</span></div>
+      ${FORUM.map(([g,b],i)=>`<details ${i===0?'open':''}><summary>${g} <span class="meta">${b.length} chuyên mục</span></summary><div class="boards">${b.map(x=>`<span>${x}</span>`).join('')}</div></details>`).join('')}</section>
+  </div>`;
+}
+function pageList(){
+  return `<div class="wrap"><div class="crumb"><a href="#home">Trang chủ</a> › Hoàn cảnh</div>
+    <div class="head"><h2>Hoàn cảnh</h2><span class="meta"><span id="count">${filtered().length}</span> hoàn cảnh</span></div>
+    ${chips('region',[['all','Mọi vùng'],...REGIONS.map(r=>[r.id,r.name])],state.region)}
+    ${chips('status',[['all','Mọi trạng thái'],...Object.entries(STATUS).map(([k,v])=>[k,v.label])],state.status)}
+    <div class="grid" id="grid">${gridHTML(filtered())}</div></div>`;
+}
+function pageDetail(id){
+  const c = CASES.find(x=>x.id===id); if(!c) return pageList();
+  const r = regionOf(c.region), now = {wait:1,ok:2,urgent:2,done:4}[c.status];
+  const names = ['Gửi hoàn cảnh','Xác minh','Kêu gọi giúp','Có người cưu mang'];
+  const tl = [['Gửi hoàn cảnh lên diễn đàn','Thành viên địa phương đăng bài, kèm ảnh và địa chỉ liên hệ.']];
+  if (now>=2) tl.push(['Tình nguyện viên đến xác minh','Ghi nhận hoàn cảnh đúng như bài đăng. Chuyển sang mục đã xác minh.']);
+  if (now>=2) tl.push(['Bắt đầu kêu gọi giúp','Ban quản trị mở đăng ký cưu mang cho hoàn cảnh này.']);
+  if (now>=4) tl.push(['Đã có người cưu mang','Việc trao hằng tháng được cập nhật trong mục thu chi.']);
+  return `<div class="wrap"><div class="crumb"><a href="#home">Trang chủ</a> › <a href="#hoan-canh">Người được giúp đỡ</a> › ${esc(r.name)} › ${esc(c.place)}</div>
+  <div class="detail">
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="panel enter"><div class="sum"><div class="face" style="background:${r.color}22">${c.icon}</div><div>${badge(c.status)}<h2 style="margin-top:6px">${esc(c.title)}</h2></div></div>
+        <div class="facts"><div class="fact"><span class="meta">Ở đâu</span><b>${esc(c.place)}</b></div><div class="fact"><span class="meta">Cần giúp</span><b>${esc(c.need)}</b></div><div class="fact"><span class="meta">Kiểm tra gần nhất</span><b>${c.status==='wait'?'Chưa kiểm tra':String(Math.max(1,6-c.days)).padStart(2,'0')+'/12/2026'}</b></div></div>
+        <div class="steps">${names.map((n,i)=>`<div class="step ${i<now?'done':i===now?'now':''}">${n}</div>`).join('')}</div></div>
+      <div class="panel enter" style="--i:1"><h3>Hoàn cảnh</h3><p style="margin-top:8px;max-width:65ch">${esc(c.story)}</p></div>
+      <div class="panel enter" style="--i:2"><h3>Các lần cập nhật</h3><ul class="tl">${tl.reverse().map(([t,d])=>`<li><b>${t}</b><div class="meta">${d}</div></li>`).join('')}</ul>
+        <p class="meta" style="margin-top:16px">Bản thật lấy từng lần cập nhật từ các bài trả lời trong chủ đề trên diễn đàn.</p></div>
+    </div>
+    <aside class="side enter" style="--i:2"><div class="panel" style="display:flex;flex-direction:column;gap:10px">
+      <h3>Bạn muốn giúp hoàn cảnh này?</h3>
+      <button class="btn btn-p" data-toast="Bản thật mở form đăng ký, gửi vào chuyên mục “Đăng ký cưu mang” để ban quản trị xác nhận.">🤝 Đăng ký cưu mang</button>
+      <button class="btn btn-g" data-toast="Bản thật mở bảng chia sẻ Zalo, Facebook.">↗ Chia sẻ</button>
+      <button class="btn btn-g" data-toast="Bản thật gửi góp ý tới tình nguyện viên phụ trách.">✏️ Báo sai thông tin</button>
+      <a class="meta" href="#ung-ho">Xem các cách ủng hộ khác</a></div></aside>
+  </div></div>`;
+}
+function pageLedger(){
+  return `<div class="wrap"><div class="crumb"><a href="#home">Trang chủ</a> › Thu chi công khai</div>
+  <div class="head"><h2>Thu chi công khai</h2></div>
+  <div class="panel"><p class="meta" style="margin-bottom:14px">Bản xem thử chưa có số liệu. Bản thật lấy từ chuyên mục “Cập nhật chuyển Tiền, Hàng và Thu – Chi”.</p>
+  <div class="tablewrap"><table><tr><th>Chương trình · tháng 11</th><th class="n">Thu</th><th class="n">Chi</th><th class="n">Bài gốc</th></tr>
+  ${['Cưu mang hằng tháng','Quán cơm 2.000 đồng','Suất cơm miễn phí cho bệnh nhân nghèo','Tặng xe lăn – xe lắc','Ngôi nhà mơ ước'].map(x=>`<tr><td>${x}</td><td class="n"><i class="sk"></i></td><td class="n"><i class="sk"></i></td><td class="n"><a href="#thu-chi">Xem</a></td></tr>`).join('')}</table></div></div></div>`;
+}
+function pageSupport(){
+  return `<div class="wrap"><div class="crumb"><a href="#home">Trang chủ</a> › Cách ủng hộ</div>
+  <div class="head"><h2>Bốn cách để giúp</h2></div>
+  <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    ${[['🗓️','Cưu mang hằng tháng','Nhận giúp đều đặn một hoàn cảnh. Ban quản trị xác nhận rồi mới kết nối.'],['🎁','Giúp một lần','Ủng hộ cho một hoàn cảnh hoặc một chương trình cụ thể.'],['📦','Tặng hiện vật','Gạo, sách vở, xe lăn, quần áo. Nhóm hướng dẫn nơi nhận.'],['🚶','Làm tình nguyện viên','Đi xác minh hoàn cảnh hoặc phụ các chương trình ở địa phương.']].map(([i,t,d],k)=>`<div class="panel enter" style="--i:${k}"><div style="font-size:34px">${i}</div><h3 style="margin:6px 0">${t}</h3><p class="meta">${d}</p></div>`).join('')}
+  </div>
+  <div class="panel" style="margin-top:18px"><h3>Thông tin liên hệ và tài khoản đóng góp</h3><p class="meta" style="margin-top:6px">[Do ban quản trị cung cấp. Bản xem thử không ghi thông tin này.]</p></div></div>`;
+}
+
+// ===== ĐIỀU HƯỚNG =====
+function route(){
+  const h = location.hash.slice(1) || 'home';
+  let html, nav='';
+  if (h.startsWith('hc-')){ html = pageDetail(+h.slice(3)); nav='list'; }
+  else if (h==='hoan-canh'){ html = pageList(); nav='list'; }
+  else if (h==='thu-chi'){ html = pageLedger(); nav='ledger'; }
+  else if (h==='ung-ho'){ html = pageSupport(); }
+  else { html = pageHome(); nav = h==='chuong-trinh'?'prog':h==='dien-dan'?'forum':''; }
+  view.innerHTML = html;
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.nav===nav));
+  const anchor = (h==='chuong-trinh'||h==='dien-dan') && document.getElementById(h);
+  if (anchor) anchor.scrollIntoView(); else window.scrollTo(0,0);
+  view.querySelectorAll('[data-count]').forEach(el=>{
+    const to=+el.dataset.count, fmt=n=>n.toLocaleString('vi-VN');
+    if (REDUCED){ el.textContent=fmt(to); return; }
+    const t0=performance.now();
+    (function tick(t){ const p=Math.min(1,(t-t0)/900); el.textContent=fmt(Math.round(to*(1-Math.pow(1-p,3)))); if(p<1) requestAnimationFrame(tick); })(t0);
+  });
+}
+function refresh(){ const g=$('#grid'); if(!g) return; g.innerHTML=gridHTML(filtered()); $('#count').textContent=filtered().length; }
+let tt; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),3800); }
+
+document.addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return; const d=b.dataset;
+  if (d.region||d.status){ if(d.region) state.region=d.region; else state.status=d.status; b.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b)); refresh(); }
+  else if (d.goregion){ state.region=d.goregion; state.status='all'; location.hash='hoan-canh'; }
+  else if (d.toast){ toast(d.toast); }
+  else if (b.id==='big'){ const on=document.documentElement.classList.toggle('big'); b.setAttribute('aria-pressed',on); }
+});
+$('#q').addEventListener('input', e=>{ state.q=e.target.value; if(location.hash!=='#hoan-canh'){ state.region='all'; state.status='all'; location.hash='hoan-canh'; } else refresh(); });
+addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
