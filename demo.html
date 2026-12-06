@@ -20,12 +20,14 @@
   --warn:#b45309; --warn-soft:#fef3c7; --urgent:#b91c1c; --urgent-soft:#fee2e2;
   --done-soft:#e7e5e4; --done:#57534e; --shadow:0 6px 20px rgba(120,60,20,.08);
   --radius:18px; --ease:cubic-bezier(.2,.8,.2,1);
+  --map:#efe8de; --map-0:rgba(239,232,222,0); --map-dot:#cfc0ad; --bub:#d9480f;
 }
 .phone.dark{
   --bg:#171310; --card:#231d18; --ink:#f3ece4; --muted:#a89a8e; --line:#362d26;
   --brand:#fb923c; --brand-2:#f97316; --brand-soft:#43281a; --ok:#4ade80; --ok-soft:#14321f;
   --warn:#fbbf24; --warn-soft:#3b2d10; --urgent:#f87171; --urgent-soft:#431a1a;
   --done-soft:#2e2924; --done:#a8a29e; --shadow:0 6px 20px rgba(0,0,0,.35);
+  --map:#1e1915; --map-0:rgba(30,25,21,0); --map-dot:#3d342c; --bub:#f97316;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -122,11 +124,84 @@ button.card:active,.region:active,.story:active,.quick button:active i,.btn:acti
 .region span{font-size:12.5px;line-height:1.3;font-weight:600}
 .region u{text-decoration:none;display:block;font-weight:500;font-size:11.5px;opacity:.9}
 
-.smap.compact{gap:7px}
-.smap.compact .region{padding:5px 12px 5px 5px;transition:opacity .25s,transform .25s var(--ease)}
-.smap.compact .region b{width:32px;height:32px;font-size:14px}
-.smap.pick .region{opacity:.4}
-.smap.pick .region.sel{opacity:1;transform:scale(1.04)}
+/* Bản đồ trong tab Hoàn cảnh: nền phẳng, đất liền là lưới chấm, bong bóng một màu */
+.bmap{position:relative;isolation:isolate;margin:2px -8px 0;padding:116px 0 40px;border-radius:28px;background:var(--map);overflow:hidden;transition:background .3s}
+/* Màn hình thấp thì thu bản đồ lại. 1.2344 là tỉ lệ cao/rộng của khung, bằng VH/VW trong mã */
+.geo{position:relative;margin:0 auto;width:calc(100% - 28px);width:min(calc(100% - 28px),340px,max(270px,calc((100dvh - 373px)/1.2344)));transform-origin:0 0;transform:translate(calc(var(--tx,0)*1%),calc(var(--ty,0)*1%)) scale(var(--z,1));transition:transform .75s var(--ease)}
+/* Màn hình rất thấp (máy nhỏ, trình duyệt còn thanh địa chỉ): ẩn tiêu đề tab để bản đồ nằm trọn phía trên thanh tab */
+@media (max-height:700px){
+  .maph{display:none}
+  .geo{width:min(calc(100% - 28px),340px,max(270px,calc((100dvh - 327px)/1.2344)))}
+}
+.geo svg,#bubs{position:absolute;left:0;top:0;width:100%;height:100%}
+.geo svg{overflow:visible}
+/* Khi phóng to, chấm thu bán kính lại (--zr) để không thành chấm khổng lồ; máy không hiểu thì dùng r ghi sẵn trong thẻ */
+.geo circle{fill:var(--map-dot);r:calc(.082px/var(--zr,1));transition:fill .3s,r .75s var(--ease);animation:dotin .45s both;animation-delay:calc(var(--d,0)*.55s)}
+.geo circle.h{fill:var(--bub);opacity:0;r:calc(.105px/var(--zr,1));transition:opacity .6s,r .75s var(--ease);animation:none}
+/* Che phần bản đồ trôi xuống dưới ô tìm và hàng nút lọc */
+.bmap::before{content:'';position:absolute;left:0;right:0;top:0;height:132px;z-index:4;pointer-events:none;background:linear-gradient(var(--map) 73%,var(--map-0))}
+@keyframes dotin{from{opacity:0}}
+/* Bong bóng, nhãn đảo và chấm vị trí giữ nguyên cỡ khi bản đồ phóng to */
+.isle,.bub,.you{position:absolute;transform:translate(-50%,-50%) scale(calc(1/var(--z,1)));transition:transform .75s var(--ease),opacity .35s}
+.isle{font-size:9.5px;line-height:1.2;color:var(--muted);white-space:nowrap}
+.isle.off{opacity:0}
+.bub{width:var(--s);height:var(--s);border-radius:50%;background:var(--bub);border:1.5px solid rgba(90,30,8,.4);color:var(--card);font-weight:700;font-size:13px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 10px rgba(120,45,10,.25);animation:bub .35s var(--ease) backwards}
+.intro .bub{animation-duration:.55s;animation-delay:calc(var(--i,0)*32ms + .3s)}
+/* Xem cả nước: chỉ hiện bong bóng gom theo vùng (r). Phóng vào: bong bóng vùng tan ra, bong bóng tỉnh (p) hiện lên */
+.bmap:not(.zoomed) .bub.p{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.3)}
+.bmap.zoomed .bub.r{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(calc(1.7/var(--z,1)))}
+.bmap:not(.zoomed) .bub.p::after,.bmap.zoomed .bub.r::after{animation:none;opacity:0}
+@keyframes bub{from{transform:translate(-50%,-50%) scale(0);opacity:0}}
+.bub:active{filter:brightness(.9)}
+.bub.dim{opacity:.2}
+.bub.sel{z-index:3;transform:translate(-50%,-50%) scale(calc(1.2/var(--z,1)));box-shadow:0 0 0 4px var(--map),0 0 0 6.5px var(--bub)}
+.bub.urgent{background:var(--urgent);z-index:2}
+.bub.urgent.sel{z-index:3;box-shadow:0 0 0 4px var(--map),0 0 0 6.5px var(--urgent)}
+.bub.urgent::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--urgent);animation:ping 1.8s ease-out infinite}
+.bub.dim::after,.noanim .bub::after{animation:none;opacity:0}
+/* Bong bóng vùng giữ một màu; vùng có hoàn cảnh cần giúp gấp thì thêm chấm đỏ ở góc */
+.bub.r.urgent{background:var(--bub)}
+.bub.r.urgent::after{inset:auto;top:-3px;right:-3px;width:14px;height:14px;border:2px solid var(--map);background:var(--urgent);color:var(--urgent);opacity:1;animation:pulse 1.6s infinite}
+@keyframes ping{from{transform:scale(1);opacity:.8}to{transform:scale(1.9);opacity:0}}
+.you{width:14px;height:14px;border-radius:50%;background:#2563eb;border:2.5px solid #fff;opacity:0;z-index:4;pointer-events:none}
+.bmap.near .you{opacity:1;animation:youp 1.8s ease-out infinite}
+@keyframes youp{from{box-shadow:0 0 0 0 rgba(37,99,235,.5)}to{box-shadow:0 0 0 14px rgba(37,99,235,0)}}
+/* Các nút nổi trên bản đồ */
+.mtop{position:absolute;top:12px;left:12px;right:12px;z-index:5}
+.mtop .search{margin:0;border-radius:99px;border-color:transparent;box-shadow:0 4px 14px rgba(60,30,10,.1)}
+.mchips{position:absolute;top:68px;left:0;right:0;margin:0;padding:2px 12px 6px;z-index:5}
+.mchips .chip{background:var(--brand-soft);color:var(--brand);border-color:transparent;font-weight:600}
+.mchips .chip.on{background:var(--brand);color:var(--card)}
+.rpill{position:absolute;top:114px;right:12px;z-index:5;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;background:var(--card);color:var(--brand);font-weight:600;font-size:13px;line-height:1.5;box-shadow:0 4px 14px rgba(60,30,10,.12)}
+.rpill svg{width:15px;height:15px}
+.mback{position:absolute;top:113px;left:12px;z-index:5;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--brand);box-shadow:0 4px 14px rgba(60,30,10,.12);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .25s,transform .3s var(--ease)}
+.mback svg{width:18px;height:18px}
+.bmap.zoomed .mback{opacity:1;transform:none;pointer-events:auto}
+.rpill i{border:5px solid transparent;border-top-color:currentColor;border-bottom-width:0;transition:transform .25s}
+.bmap.menu .rpill i{transform:rotate(180deg)}
+.rmenu{position:absolute;top:152px;right:12px;z-index:7;min-width:214px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 36px rgba(40,20,5,.22);transform-origin:100% 0;transform:scale(.9);opacity:0;pointer-events:none;transition:transform .25s var(--ease),opacity .2s}
+.bmap.menu .rmenu{transform:none;opacity:1;pointer-events:auto}
+.rmenu button{display:flex;justify-content:space-between;gap:16px;width:100%;padding:9px 12px;border-radius:12px;font-size:13.5px;text-align:left}
+.rmenu button.on{background:var(--brand-soft);color:var(--brand);font-weight:700}
+.rmenu u{text-decoration:none;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.bmap .note{position:absolute;left:14px;bottom:12px;max-width:118px;font-size:10px;line-height:1.35;color:var(--muted)}
+.bmap .sos{position:absolute;right:12px;bottom:12px;z-index:4;display:flex;align-items:center;gap:8px;padding:5px 5px 5px 14px;border-radius:99px;background:var(--brand-soft);color:var(--brand);font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(60,30,10,.12)}
+.bmap .sos i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--urgent);color:var(--card);display:grid;place-items:center;font-size:18px;line-height:1}
+/* Thẻ xem nhanh trượt lên khi chọn một bong bóng */
+.peek{position:absolute;left:10px;right:10px;bottom:10px;z-index:6;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 34px rgba(40,20,5,.2);transform:translateY(calc(100% + 16px));transition:transform .5s var(--ease)}
+.bmap.picked .peek{transform:none}
+.phead{display:flex;align-items:center;gap:8px;padding:0 2px 8px 6px;font-size:13px;line-height:1.4}
+.phead span{color:var(--muted)}
+.phead button{margin-left:auto;width:28px;height:28px;border-radius:50%;background:var(--bg);color:var(--muted);font-size:17px;line-height:1}
+.prow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:16px}
+.prow::-webkit-scrollbar{display:none}
+.pcard{flex:0 0 100%;scroll-snap-align:start;display:flex;gap:10px;align-items:center;text-align:left;padding:9px 10px;border-radius:16px;background:var(--bg);transition:transform .15s}
+.prow.many .pcard{flex-basis:88%}
+.pcard:active{transform:scale(.98)}
+.pcard .thumb{width:46px;height:46px;font-size:22px;border-radius:14px;background:var(--brand-soft)}
+.pcard>div:last-child{min-width:0}
+.pcard h3{margin-top:2px;font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pcard .meta{margin-top:1px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bylink{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:14px}
 .bylink>span{font-size:26px}.bylink>b{margin-left:auto;color:var(--brand);font-size:18px}
 .ganh{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}
@@ -254,6 +329,41 @@ const REGIONS = [
   {id:'hcm', name:'TP HCM & miền Đông',           color:'#be123c', ml:'18%', w:'70%'},
   {id:'cl',  name:'Đồng bằng sông Cửu Long',      color:'#15803d', ml:'4%',  w:'74%'},
 ];
+const SHORT = {bac:'Miền núi phía Bắc', hn:'Hà Nội & sông Hồng', btb:'Bắc Trung Bộ', ntb:'Nam Trung Bộ & Tây Nguyên', hcm:'TP HCM & miền Đông', cl:'Cửu Long'};
+// ===== BẢN ĐỒ MINH HOẠ =====
+// Toạ độ gần đúng [kinh độ, vĩ độ] để đặt bong bóng; vài điểm xê dịch nhẹ cho đỡ chồng nhau
+const PLACES = {
+  'Hà Giang':[104.98,22.82], 'Lào Cai':[104.0,22.3], 'Sơn La':[103.95,21.25], 'Hà Nội':[105.85,21.03], 'Quảng Ninh':[107.15,21.15],
+  'Thanh Hóa':[105.65,20.0], 'Nghệ An':[104.95,19.1], 'Hà Tĩnh':[105.9,18.3], 'Quảng Trị':[106.75,17.05], 'TP Huế':[107.6,16.35],
+  'Đà Nẵng':[108.15,15.75], 'Quảng Ngãi':[108.75,15.0], 'Gia Lai':[108.05,13.95], 'Đắk Lắk':[108.0,12.75], 'Khánh Hòa':[109.1,12.25], 'Lâm Đồng':[108.35,11.65],
+  'Đồng Nai':[107.3,11.15], 'Bình Dương':[106.6,11.6], 'TP HCM':[106.75,10.7], 'Đồng Tháp':[105.75,10.6], 'An Giang':[104.95,10.45], 'Cần Thơ':[105.7,9.85], 'Cà Mau':[105.1,9.05],
+};
+// Chỗ đặt bong bóng gom của 6 vùng khi xem cả nước
+const REGION_AT = {bac:[104.35,22], hn:[106.4,21.05], btb:[105.95,18.4], ntb:[108.4,13.6], hcm:[107,11.25], cl:[105.3,9.8]};
+const HERE = [106.42,10.92];        // "Quanh tôi": demo giả định người dùng ở TP HCM
+const HERE_VIEW = [106.75,11.05];   // tâm khung nhìn khi bấm "Quanh tôi"
+// Đường viền đất liền vẽ phác, chỉ dùng để rải lưới chấm; không phải bản đồ chuẩn
+const OUTLINE = [
+  [102.14,22.4],[102.5,22.75],[102.95,22.45],[103.35,22.8],[103.65,22.75],[103.95,22.52],[104.35,22.7],[104.8,22.9],[105.3,23.37],[105.85,22.95],[106.3,22.87],[106.75,22.85],[106.6,22.35],[106.75,22],[107.05,21.75],[107.45,21.6],[108.03,21.54],
+  [107.6,21.3],[107.1,20.95],[106.75,20.7],[106.6,20.25],[106.1,19.95],[105.85,19.6],[105.72,19],[105.95,18.45],[106.45,18.05],[106.65,17.5],[107.15,17],[107.75,16.5],[108.25,16.1],[108.7,15.4],[108.95,15.2],[109.12,14.4],[109.3,13.8],[109.33,13.1],[109.46,12.9],[109.25,12.3],[109.22,11.85],[109.02,11.4],
+  [108.3,10.93],[107.6,10.6],[107.08,10.33],[106.8,10.3],[106.72,9.9],[106.55,9.55],[106.2,9.3],[105.75,9.15],[105.3,8.75],[104.78,8.58],[104.75,8.95],[104.85,9.5],[105.05,9.95],[104.75,10.2],[104.45,10.42],
+  [104.9,10.6],[105.1,10.92],[105.75,10.98],[106.15,10.85],[106.17,11.1],[105.87,11.4],[106.03,11.77],[106.45,11.97],[107,12.1],[107.55,12.35],[107.6,13],[107.45,13.8],[107.37,14.4],[107.55,14.7],
+  [107.45,15.1],[107.65,15.4],[107.2,15.9],[106.95,16.3],[106.6,16.6],[106.55,16.98],[106.2,17.3],[105.75,17.65],[105.45,18.2],[105.15,18.45],[104.95,18.75],[104.45,19.1],[104.1,19.4],[103.88,19.3],[104.1,19.65],[104.65,19.65],[104.95,19.95],[104.6,20.25],[104.38,20.48],[104.6,20.65],[104.1,20.95],[103.7,20.75],[103.2,20.85],[102.95,21.2],[102.85,21.7],[102.6,22],[102.3,22.2],
+];
+// Chấm cho các đảo: Phú Quốc, Côn Đảo, quần đảo Hoàng Sa, quần đảo Trường Sa
+const ISLE_DOTS = [[103.97,10.33],[104.02,10.07],[106.62,8.7], [111.3,16.55],[111.75,16.9],[112.1,16.55],[112.5,16.9],[112.75,16.5], [114.3,11.4],[113.6,10.85],[114.45,10.3],[113.25,9.95],[114.05,9.45],[112.4,8.95]];
+const ISLE_LABELS = [['Hoàng Sa',[112.05,15.95]],['Trường Sa',[113.55,12]]];
+// Khung bản đồ: kinh độ 101.8–115.2, vĩ độ 7.8–23.7. Đổi các số này thì sửa cả 1.2344 trong CSS
+const KX = Math.cos(16*Math.PI/180), LON0 = 101.8, LAT1 = 23.7, VW = (115.2-LON0)*KX, VH = LAT1-7.8;
+const xy = ([lon,lat]) => [(lon-LON0)*KX, LAT1-lat];                              // toạ độ trong khung SVG
+const pct = p => { const [x,y] = xy(p); return [x/VW*100, y/VH*100]; };           // phần trăm trong khung
+const DOTS = (()=>{                                                              // lưới chấm so le phủ đất liền
+  const poly = OUTLINE.map(xy), out = [], s = .34;
+  const inside = (x,y) => { let c = false; for (let i=0,j=poly.length-1; i<poly.length; j=i++){ const [xi,yi] = poly[i], [xj,yj] = poly[j]; if ((yi>y)!==(yj>y) && x < (xj-xi)*(y-yi)/(yj-yi)+xi) c = !c; } return c; };
+  for (let y=.12, r=0; y<VH; y+=s*.866, r++) for (let x=(r%2?s/2:0)+.1; x<VW; x+=s) if (inside(x,y)) out.push([x,y]);
+  return out.concat(ISLE_DOTS.map(xy));
+})();
+const dotsSVG = `<svg viewBox="0 0 ${VW.toFixed(3)} ${VH}" aria-hidden="true">${DOTS.map(([x,y])=>`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r=".082" style="--d:${(y/VH).toFixed(2)}"/>`).join('')}${DOTS.map(([x,y])=>`<circle class="h" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r=".105"/>`).join('')}</svg>`;
 const STATUS = {
   wait:{label:'Chờ xác minh', cls:'b-wait'},
   ok:{label:'Đã xác minh', cls:'b-ok'},
@@ -273,7 +383,22 @@ const CASES = [
   {id:11, icon:'👵', title:'Bà 74 tuổi bán xôi sáng nuôi cháu ăn học', region:'hcm', place:'TP HCM', status:'ok', days:2, need:'Ghé mua ủng hộ, học phí cho cháu', sponsor:0, story:'Bà bán xôi hơn hai mươi năm. Cháu ngoại học lớp 9, ở với bà từ nhỏ.', verifier:'Tình nguyện viên khu vực TP HCM', shop:{item:'Xôi đậu, xôi bắp', area:'Khu vực Quận 10, TP HCM', hours:'Sáng sớm đến khoảng 9 giờ'}},
   {id:12, icon:'👴', title:'Ông 79 tuổi sửa xe đạp đầu hẻm', region:'hn', place:'Hà Nội', status:'ok', days:3, need:'Ghé sửa xe, bơm xe ủng hộ', sponsor:0, story:'Ông sửa xe ở đầu hẻm đã lâu, sống cùng vợ hay đau ốm.', verifier:'Tình nguyện viên khu vực Hà Nội', shop:{item:'Sửa xe đạp, bơm vá', area:'Khu vực quận Đống Đa, Hà Nội', hours:null}},
   {id:10, icon:'👦', title:'Em sinh viên năm nhất nhà nghèo', region:'bac', place:'Hà Giang', status:'ok', days:6, need:'Tiền trọ học kỳ đầu', sponsor:0, story:'Em đỗ đại học ở Hà Nội nhưng gia đình không đủ tiền cho em xuống học.', verifier:'Tình nguyện viên khu vực phía Bắc'},
+  // Thêm ngày 07/12/2026 để bản đồ có điểm trải dọc cả nước. Vẫn là hoàn cảnh hư cấu.
+  {id:13, icon:'👧', title:'Em gái lớp 5 đi bộ 6 cây số đến trường', region:'bac', place:'Lào Cai', status:'ok', days:7, need:'Xe đạp, áo ấm mùa đông', sponsor:0, story:'Nhà em ở bản xa, bố mẹ làm nương. Em đi bộ đến trường mỗi ngày, mùa đông chỉ có một chiếc áo mỏng.', verifier:'Tình nguyện viên khu vực phía Bắc'},
+  {id:14, icon:'👵', title:'Bà 72 tuổi nuôi hai cháu mồ côi', region:'bac', place:'Sơn La', status:'wait', days:0, need:'Gạo, tiền học cho hai cháu', sponsor:0, story:'Bố mẹ hai cháu mất trong một vụ tai nạn. Bà làm nương và bóc hạt thuê để nuôi cháu.', verifier:'Đang chờ tình nguyện viên đến xác minh'},
+  {id:15, icon:'👨', title:'Chú thợ mỏ nghỉ việc vì bệnh phổi', region:'hn', place:'Quảng Ninh', status:'ok', days:8, need:'Tiền thuốc hằng tháng', sponsor:1, story:'Chú làm thợ mỏ hơn hai mươi năm, nay không còn sức lao động. Vợ chú bán rau ngoài chợ.', verifier:'Tình nguyện viên khu vực Quảng Ninh'},
+  {id:16, icon:'👦', title:'Em trai lớp 9 nghỉ học để phụ mẹ', region:'btb', place:'Thanh Hóa', status:'ok', days:4, need:'Học phí, xe đạp để đi học lại', sponsor:0, story:'Bố mất sớm, mẹ làm thuê theo mùa. Em nghỉ học từ đầu năm để đi phụ hồ, thầy cô mong em quay lại lớp.', verifier:'Tình nguyện viên khu vực Thanh Hóa'},
+  {id:17, icon:'👩‍🦯', title:'Cô 58 tuổi khiếm thị đan chổi kiếm sống', region:'btb', place:'Quảng Trị', status:'ok', days:5, need:'Ghé mua chổi ủng hộ, tiền ăn hằng tháng', sponsor:0, story:'Cô mất thị lực từ nhỏ và sống bằng nghề đan chổi. Mỗi ngày cô đan được vài cây, thu nhập không đủ ăn.', verifier:'Tình nguyện viên khu vực Quảng Trị', shop:{item:'Chổi đót đan tay', area:'Khu chợ trung tâm, Quảng Trị', hours:null}},
+  {id:18, icon:'👩', title:'Chị công nhân nuôi con phải truyền máu định kỳ', region:'ntb', place:'Đà Nẵng', status:'wait', days:1, need:'Chi phí đi lại và truyền máu hằng tháng', sponsor:0, story:'Con gái chị 4 tuổi phải vào viện truyền máu mỗi tháng. Chị nghỉ làm nhiều nên thu nhập giảm.', verifier:'Đang chờ đối chiếu hồ sơ bệnh viện'},
+  {id:19, icon:'👵', title:'Cụ bà 83 tuổi sống một mình ở làng chài', region:'ntb', place:'Quảng Ngãi', status:'done', days:12, need:'Đã có người nhận cưu mang hằng tháng', sponsor:2, story:'Cụ sống trong căn nhà nhỏ sát biển. Hàng xóm thay nhau mang cơm, mang cá cho cụ.', verifier:'Tình nguyện viên khu vực Quảng Ngãi'},
+  {id:20, icon:'🏚️', title:'Gia đình 6 người ở nhờ chòi rẫy, mái dột', region:'ntb', place:'Đắk Lắk', status:'urgent', days:2, need:'Tôn lợp mái, gạo cho mùa mưa', sponsor:0, story:'Cả nhà làm thuê theo mùa cà phê. Chòi dựng tạm trên đất người quen, mái dột nặng mỗi khi mưa.', verifier:'Tình nguyện viên khu vực Tây Nguyên'},
+  {id:21, icon:'👴', title:'Ông 80 tuổi vá lưới thuê, mắt đã mờ', region:'ntb', place:'Khánh Hòa', status:'ok', days:6, need:'Chi phí mổ mắt, tiền ăn', sponsor:0, story:'Ông sống một mình gần bến cá, nhận vá lưới cho ghe thuyền. Mắt ông mờ dần nên việc ngày càng ít.', verifier:'Tình nguyện viên khu vực Khánh Hòa'},
+  {id:22, icon:'👵', title:'Bà 69 tuổi bán khoai nướng ở chợ đêm', region:'ntb', place:'Lâm Đồng', status:'ok', days:3, need:'Ghé mua ủng hộ, áo ấm', sponsor:0, story:'Bà bán khoai, bắp nướng mỗi tối để lo cho chồng đau khớp không đi lại được.', verifier:'Tình nguyện viên khu vực Lâm Đồng', shop:{item:'Khoai, bắp nướng', area:'Khu chợ đêm, Lâm Đồng', hours:'Buổi tối'}},
+  {id:23, icon:'👧', title:'Bé gái 10 tuổi sống cùng bà trong phòng trọ', region:'hcm', place:'Đồng Nai', status:'ok', days:5, need:'Học phí, bảo hiểm y tế', sponsor:1, story:'Mẹ bé đi làm xa và ít khi gửi tiền về. Bà ngoại rửa chén thuê để lo cho bé đi học.', verifier:'Tình nguyện viên khu vực miền Đông'},
+  {id:24, icon:'👨‍🌾', title:'Chú 60 tuổi mất một chân vì biến chứng tiểu đường', region:'cl', place:'An Giang', status:'ok', days:7, need:'Chân giả, thuốc tiểu đường', sponsor:0, story:'Chú làm ruộng thuê, sau lần phẫu thuật không còn đi làm được. Vợ chú bán bánh ở bến đò.', verifier:'Tình nguyện viên khu vực An Giang'},
+  {id:25, icon:'👦', title:'Hai anh em chèo xuồng đi học', region:'cl', place:'Cà Mau', status:'ok', days:4, need:'Áo phao, sách vở', sponsor:2, story:'Nhà ở sâu trong kênh, hai em tự chèo xuồng gần một giờ để đến trường. Ba mẹ làm thuê ở vuông tôm.', verifier:'Tình nguyện viên khu vực Cà Mau'},
 ];
+const PLACE_REGION = {}; CASES.forEach(c=>{ PLACE_REGION[c.place] = c.region; });
 const NEWS = [
   {icon:'📢', title:'Lịch trao quà Thứ Bảy Yêu Thương tháng 12', date:'05/12', cat:'Thông báo'},
   {icon:'🍚', title:'Quán cơm 2.000 đồng: cần thêm tình nguyện viên ca trưa', date:'03/12', cat:'Quán cơm 2.000 đồng'},
@@ -289,8 +414,9 @@ const params = new URLSearchParams(location.search);
 const VARIANTS = [{key:'A', name:'Bảng tin'},{key:'B', name:'Dải đất chữ S'},{key:'C', name:'Cần giúp ngay'}];
 const REDUCED = matchMedia('(prefers-reduced-motion:reduce)').matches || params.has('shot');
 const state = {
-  variant: 'C', // đã chốt: trang chủ C + bản đồ chữ S của B trong tab Hoàn cảnh
-  tab:'home', filterStatus:'all', filterRegion:'all', q:'',
+  variant: 'C', // đã chốt: trang chủ C; tab Hoàn cảnh dùng bản đồ bong bóng
+  tab:'home', filterStatus:'all', filterRegion:'all', q:'', shopOnly:false,
+  place:null, near:false, menu:false, // bản đồ: điểm đang chọn, chế độ "Quanh tôi", bảng chọn vùng đang mở
   follow:new Set([2]), unread:new Set([0,1]),
   notif:{newCase:true, urgent:true, news:false, ledger:true},
   dark: matchMedia('(prefers-color-scheme:dark)').matches, big:false,
@@ -325,10 +451,101 @@ function feedCard(c){
 function filtered(){
   const q = state.q.trim().toLowerCase();
   if (state.tab==='home') return CASES.filter(c=>c.status!=='done' && (state.filterStatus==='all'||c.status===state.filterStatus)).sort((a,b)=>a.days-b.days);
-  return CASES.filter(c=>(state.filterRegion==='all'||c.region===state.filterRegion)
-    && (state.filterStatus==='all'||c.status===state.filterStatus)
-    && (!state.shopOnly || c.shop)
-    && (!q || (c.title+c.place+c.need).toLowerCase().includes(q)));
+  return matched().filter(c=>(state.filterRegion==='all'||c.region===state.filterRegion) && (!state.place||c.place===state.place));
+}
+// Khớp trạng thái, gánh mưu sinh, ô tìm; chưa xét vùng và điểm chọn trên bản đồ
+const fold = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+function matched(){
+  const q = state.q.trim().toLowerCase(), plain = fold(q)===q;   // gõ không dấu ("nghe an") thì so không dấu, tính từ đầu chữ
+  return CASES.filter(c=>{
+    if (state.filterStatus!=='all' && c.status!==state.filterStatus) return false;
+    if (state.shopOnly && !c.shop) return false;
+    if (!q) return true;
+    const text = (c.title+' '+c.place+' '+c.need).toLowerCase();
+    return text.includes(q) || (plain && (' '+fold(text)).includes(' '+q));
+  });
+}
+const peekCard = c => `<button class="pcard" data-case="${c.id}"><div class="thumb">${c.icon}</div><div>${badge(c.status)}<h3>${esc(c.title)}</h3><div class="meta">${esc(c.need)}</div></div></button>`;
+// Khung nhìn của một vùng: [x%, y%, độ phóng], tính từ các điểm có hoàn cảnh trong vùng
+function regionView(id){
+  const pts = Object.keys(PLACES).filter(p=>PLACE_REGION[p]===id).map(p=>pct(PLACES[p]));
+  const xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return [(x0+x1)/2, (y0+y1)/2, Math.max(1.5, Math.min(2.4, 60/(x1-x0+1), 44/(y1-y0+1)))];
+}
+// Cập nhật tại chỗ tab Hoàn cảnh, không dựng lại, để bản đồ phóng to và trượt mượt
+function syncCases(){
+  const m = $('#bmap'); if (!m) return;
+  const all = matched(), by = {};
+  all.forEach(c=>{ (by[c.place] = by[c.place] || []).push(c); });
+  if (state.place && !by[state.place]) state.place = null;
+  if (state.place && state.filterRegion==='all') state.filterRegion = PLACE_REGION[state.place];   // đã chọn tỉnh thì luôn ở trong vùng của tỉnh đó
+  const names = Object.keys(by);
+  const lit = p => state.place ? p===state.place : state.filterRegion==='all' || PLACE_REGION[p]===state.filterRegion;
+
+  // Hai tầng bong bóng: cả nước thì gom theo 6 vùng (lớp r), phóng vào thì tách ra từng tỉnh (lớp p).
+  // Chỉ dựng lại khi tập điểm đổi, để giữ chuyển động mờ và phóng.
+  const sig = names.map(p=>p+by[p].length+by[p].some(c=>c.status==='urgent')).sort().join('|');
+  if (m.dataset.sig !== sig){
+    const bubs = $('#bubs'), north = names.slice().sort((a,b)=>PLACES[b][1]-PLACES[a][1]);
+    bubs.classList.toggle('intro', m.dataset.sig === undefined);
+    m.dataset.sig = sig;
+    const bub = (cls, at, cs, i, attr, label) => { const [x,y] = pct(at), n = cs.length;
+      return `<button class="bub ${cls} ${cs.some(c=>c.status==='urgent')?'urgent':''}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--s:${Math.round(22+11*Math.sqrt(n))}px;--i:${i}" ${attr} aria-label="${esc(label)}: ${n} hoàn cảnh">${n}</button>`; };
+    bubs.innerHTML = REGIONS.map(r=>[r, all.filter(c=>c.region===r.id)]).filter(([,cs])=>cs.length).map(([r,cs],i)=>bub('r', REGION_AT[r.id], cs, i*3, `data-region="${r.id}"`, r.name)).join('')
+      + names.slice().sort((a,b)=>by[b].length-by[a].length).map(p=>bub('p', PLACES[p], by[p], north.indexOf(p), `data-place="${esc(p)}"`, p)).join('');
+  }
+  m.classList.toggle('zoomed', !!(state.place || state.near || state.filterRegion!=='all'));
+  m.querySelectorAll('.bub.p').forEach(b=>{ b.classList.toggle('dim', !lit(b.dataset.place)); b.classList.toggle('sel', b.dataset.place===state.place); });
+
+  // Chấm đất liền quanh nơi có hoàn cảnh thì sáng màu lên
+  const spots = names.filter(lit).map(p=>[...xy(PLACES[p]), Math.min(by[p].length,3)]);
+  m.querySelectorAll('circle.h').forEach((c,i)=>{
+    const [x,y] = DOTS[i]; let w = 0;
+    for (const [sx,sy,n] of spots){ const d2 = (x-sx)**2 + (y-sy)**2; if (d2 < 3) w += n*Math.exp(-d2/.42); }
+    c.style.opacity = w > .04 ? Math.min(.8, 1-Math.exp(-1.3*w)).toFixed(2) : 0;
+  });
+
+  // Phóng tới điểm hoặc vùng đang chọn: [x%, y%, độ phóng, vị trí dọc trên khung %]
+  let v = null;
+  if (state.place) v = [...pct(PLACES[state.place]), 2.4, 37];
+  else if (state.near) v = [...pct(HERE_VIEW), 2.4, 48];
+  else if (state.filterRegion!=='all') v = [...regionView(state.filterRegion), 48];
+  const g = $('#geo'), z = v ? v[2] : 1;
+  g.style.setProperty('--z', z);
+  g.style.setProperty('--zr', Math.sqrt(z).toFixed(3));
+  const tx = v ? 50 - z*v[0] : 0, ty = v ? v[3] - z*v[1] : 0;
+  g.style.setProperty('--tx', tx.toFixed(2));
+  g.style.setProperty('--ty', ty.toFixed(2));
+  // Nhãn đảo mà mép khung cắt ngang chữ thì ẩn hẳn (tính theo vị trí sau khi phóng xong)
+  m.querySelectorAll('.isle').forEach((el,i)=>{
+    const [lx,ly] = pct(ISLE_LABELS[i][1]), hw = el.offsetWidth/2;
+    const cx = g.offsetLeft + (tx + z*lx)/100*g.offsetWidth, cy = g.offsetTop + (ty + z*ly)/100*g.offsetHeight;
+    el.classList.toggle('off', cx - hw < 6 || cx + hw > m.clientWidth - 6 || cy < 130 || cy > m.clientHeight - 14);
+  });
+
+  m.classList.toggle('picked', !!state.place); m.classList.toggle('near', !!state.near); m.classList.toggle('menu', !!state.menu);
+  if (state.place){
+    const cs = by[state.place];
+    $('#peek').innerHTML = `<div class="phead"><b>${esc(state.place)}</b><span>${cs.length} hoàn cảnh</span><button data-action="unpick" aria-label="Bỏ chọn">×</button></div>
+      <div class="prow ${cs.length>1?'many':''}">${cs.map(peekCard).join('')}</div>`;
+  }
+  m.querySelectorAll('.mchips .chip').forEach(b=>{
+    const k = b.dataset.fstatus;
+    b.classList.toggle('on', !k ? !!state.shopOnly : k==='all' ? state.filterStatus==='all' && !state.shopOnly : state.filterStatus===k);
+  });
+  $('#rlabel').textContent = state.near ? 'Quanh tôi' : state.filterRegion==='all' ? 'Cả nước' : SHORT[state.filterRegion];
+  const item = (on, attr, label, n) => `<button class="${on?'on':''}" ${attr}>${label}<u>${n}</u></button>`;
+  $('#rmenu').innerHTML = item(!state.near && state.filterRegion==='all', 'data-region="all"', 'Cả nước', all.length)
+    + item(state.near, 'data-action="near"', 'Quanh tôi', '📍')
+    + REGIONS.map(r=>item(!state.near && state.filterRegion===r.id, `data-region="${r.id}"`, SHORT[r.id], all.filter(c=>c.region===r.id).length)).join('');
+  $('#where').textContent = state.place ? ' ở '+state.place : state.near ? ' quanh bạn' : state.filterRegion==='all' ? '' : ' ở '+regionOf(state.filterRegion).name;
+  refreshList();
+}
+// Màn hình thấp: cuộn để thẻ xem nhanh không bị thanh tab che
+function showPeek(){
+  const over = $('#bmap').getBoundingClientRect().bottom - $('#tabs').getBoundingClientRect().top + 8;
+  if (over > 0) main.scrollBy({top:over, behavior:REDUCED?'auto':'smooth'});
 }
 const listHTML = () => filtered().map(state.tab==='home'?feedCard:caseCard).join('') || '<p class="empty">Không có hoàn cảnh khớp bộ lọc</p>';
 const chipRow = (attr, items, cur) => `<div class="chips">${items.map(([k,l])=>`<button class="chip ${cur===k?'on':''}" data-${attr}="${k}">${l}</button>`).join('')}</div>`;
@@ -373,7 +590,7 @@ function homeC(){ // Cần giúp ngay: băng trượt hoàn cảnh gấp + số 
     <button data-tab="ledger"><i>📒</i>Thu chi công khai</button>
     <button data-action="report"><i>📝</i>Báo hoàn cảnh</button>
   </div>
-  <button class="card bylink" data-tab="cases"><span>🗺️</span><div><h3>Xem theo vùng miền</h3><div class="meta" style="margin:0">6 vùng từ Bắc vào Nam, hoặc tìm quanh bạn</div></div><b>→</b></button>
+  <button class="card bylink" data-tab="cases"><span>🗺️</span><div><h3>Xem trên bản đồ</h3><div class="meta" style="margin:0">Chạm vào bong bóng để xem hoàn cảnh ở từng tỉnh</div></div><b>→</b></button>
   <div class="sec"><h2>Gánh mưu sinh</h2><button data-action="shops">Tất cả</button></div>
   <p class="meta" style="margin:-4px 0 8px">Không cần quyên góp. Ghé mua một lần cũng là giúp.</p>
   <div class="ganh">${CASES.filter(c=>c.shop).map(c=>`<button class="card" data-case="${c.id}"><em>${c.icon}</em><h3>${esc(c.shop.item)}</h3><div class="meta">📍 ${esc(c.shop.area)}</div><span class="badge b-ok" style="margin-top:8px">🛍️ Ghé mua ủng hộ</span></button>`).join('')}</div>
@@ -388,17 +605,24 @@ function newsRow(n){
   <div style="padding-right:14px"><h3>${esc(n.title)}</h3><div class="meta">${esc(n.cat)} · ${n.date}</div></div></button>`;
 }
 function tabCases(){
-  return `<h2>Hoàn cảnh</h2>
-  <input class="search" id="q" placeholder="Tìm theo tỉnh, nhu cầu…" value="${esc(state.q)}">
-  <div class="chips"><button class="chip ${state.filterRegion==='all'&&!state.shopOnly?'on':''}" data-region="all">Mọi vùng</button><button class="chip" data-action="near">📍 Quanh tôi</button><button class="chip ${state.shopOnly?'on':''}" data-action="shops">🛍️ Gánh mưu sinh</button></div>
-  <div class="smap compact ${state.filterRegion!=='all'?'pick':''}">${REGIONS.map(r=>{
-    const n = CASES.filter(c=>c.region===r.id && c.status!=='done').length;
-    return `<button class="region ${state.filterRegion===r.id?'sel':''}" style="background:${r.color};--ml:${r.ml};--w:${r.w}" data-region="${r.id}"><b data-count="${n}">0</b><span>${r.name}</span></button>`;
-  }).join('')}</div>
-  <div style="height:12px"></div>
-  ${chipRow('fstatus',[['all','Mọi trạng thái'],...Object.entries(STATUS).map(([k,v])=>[k,v.label])],state.filterStatus)}
-  <div class="meta" style="margin-bottom:8px"><span id="count">${filtered().length}</span> hoàn cảnh</div>
-  <div class="list" id="caseList">${listHTML()}</div>`;
+  // Khung tĩnh của tab; bong bóng, thẻ xem nhanh, nhãn và danh sách do syncCases() điền
+  const at = p => { const [x,y] = pct(p); return `style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%"`; };
+  const chips = [['all','Tất cả'],['urgent','Cần giúp gấp'],[null,'🛍️ Gánh mưu sinh'],['ok','Đã xác minh'],['wait','Chờ xác minh'],['done','Đã có người cưu mang']];
+  return `<h2 class="maph">Hoàn cảnh</h2>
+  <div class="bmap" id="bmap">
+    <div class="geo" id="geo"><div style="padding-top:${(VH/VW*100).toFixed(2)}%"></div>${dotsSVG}
+      ${ISLE_LABELS.map(([n,p])=>`<span class="isle" ${at(p)}>${n}</span>`).join('')}<div id="bubs"></div><i class="you" ${at(HERE)}></i></div>
+    <div class="mtop"><input class="search" id="q" placeholder="Tìm theo tỉnh, nhu cầu…" value="${esc(state.q)}"></div>
+    <div class="chips mchips">${chips.map(([k,l])=>`<button class="chip" ${k?`data-fstatus="${k}"`:'data-action="shops"'}>${l}</button>`).join('')}</div>
+    <button class="rpill" data-action="rmenu" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span id="rlabel"></span><i></i></button>
+    <div class="rmenu" id="rmenu"></div>
+    <button class="mback" data-action="mback" aria-label="Lùi ra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span class="note">Bản đồ minh hoạ, số liệu là dữ liệu mẫu</span>
+    <button class="sos" data-action="report">Báo hoàn cảnh<i>+</i></button>
+    <div class="peek" id="peek"></div>
+  </div>
+  <div class="meta" style="margin:12px 0 8px"><b id="count" style="color:var(--ink)"></b> hoàn cảnh<span id="where"></span></div>
+  <div class="list" id="caseList"></div>`;
 }
 function tabNews(){ return `<h2>Thông báo & hoạt động</h2><div class="list">${NEWS.map(newsRow).join('')}</div>`; }
 function tabLedger(){
@@ -542,6 +766,7 @@ function render(keepScroll){
   const view = {home, cases:tabCases, news:tabNews, ledger:tabLedger, me:tabMe}[state.tab];
   const y = main.scrollTop;
   main.innerHTML = view();
+  if (state.tab==='cases') syncCases();
   main.scrollTop = keepScroll ? y : 0;
   if (!keepScroll){ stagger(main); runCounts(main); } else main.querySelectorAll('[data-count]').forEach(e=>e.textContent=e.dataset.count);
   updateChrome(); setupCarousel(); renderSwitcher();
@@ -555,21 +780,45 @@ function refreshList(){
 function selectChip(b){ b.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', c===b)); }
 
 main.addEventListener('scroll', ()=>$('#top').classList.toggle('scrolled', main.scrollTop>4), {passive:true});
-document.addEventListener('input', e=>{ if (e.target.id==='q'){ state.q = e.target.value; refreshList(); } });
+document.addEventListener('input', e=>{ if (e.target.id==='q'){ state.q = e.target.value; if (state.tab==='cases'){ widen(); syncCases(); } else refreshList(); } });
+const resetCases = () => { state.filterStatus='all'; state.filterRegion='all'; state.q=''; state.shopOnly=false; state.place=null; state.near=false; state.menu=false; };
+// Đổi bộ lọc hoặc gõ tìm mà vùng đang xem không còn hoàn cảnh nào khớp thì lùi ra cả nước, để thấy chúng nằm ở đâu
+const widen = () => { const all = matched(); if (!state.near && state.filterRegion!=='all' && all.length && !all.some(c=>c.region===state.filterRegion)){ state.filterRegion = 'all'; state.place = null; } };
 
 document.addEventListener('click', e=>{
   if (e.target.id==='sheetBg') return closeSheet();
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button'), map = $('#bmap');
+  // Bấm ra ngoài thì đóng bảng chọn vùng; bấm vào chỗ trống trên bản đồ thì bỏ chọn bong bóng
+  if (map && state.menu && !(b && b.closest('.rmenu,.rpill'))){ state.menu = false; map.classList.remove('menu'); }
+  if (!b){ if (map && state.place && map.contains(e.target) && !e.target.closest('input,.peek')){ state.place = null; syncCases(); } return; }
   const d = b.dataset;
-  if (d.tab){ state.tab=d.tab; state.filterStatus='all'; state.filterRegion='all'; state.q=''; state.shopOnly=false; closeSheet(); render(); }
-  else if (d.action==='shops'){ const was=state.tab==='cases'; state.tab='cases'; state.shopOnly=!was||!state.shopOnly; if(!was){state.filterRegion='all';state.filterStatus='all';} render(was); }
-  else if (d.action==='near'){ state.filterRegion='hcm'; state.shopOnly=false; render(true); toast('📍','Quanh tôi','Bản thật dùng vị trí của máy. Demo giả định bạn đang ở TP HCM.'); }
+  if (d.place){
+    state.menu = false; state.place = state.place===d.place ? null : d.place;
+    if (state.place && PLACE_REGION[state.place]!==state.filterRegion){ state.filterRegion = PLACE_REGION[state.place]; state.near = false; }   // bấm sang tỉnh của vùng bên cạnh thì đổi vùng theo
+    syncCases(); if (state.place) showPeek();
+  }
+  else if (d.action==='unpick'){ state.place = null; syncCases(); }
+  else if (d.action==='mback'){ if (state.place) state.place = null; else { state.near = false; state.filterRegion = 'all'; } syncCases(); }   // lùi một nấc: tỉnh → vùng → cả nước
+  else if (d.action==='rmenu'){ state.menu = !state.menu; map.classList.toggle('menu', state.menu); }
+  else if (d.tab){ resetCases(); state.tab=d.tab; closeSheet(); render(); }
+  else if (d.action==='shops'){   // hàng nút lọc chỉ sáng một nút: bật Gánh mưu sinh thì bỏ lọc trạng thái
+    const was = state.tab==='cases'; if (!was){ resetCases(); state.tab='cases'; }
+    state.shopOnly = !was || !state.shopOnly; state.filterStatus = 'all';
+    if (was){ widen(); syncCases(); } else render();
+  }
+  else if (d.action==='near'){ state.menu=false; state.place=null; state.near=true; state.filterRegion='hcm'; syncCases(); toast('📍','Quanh tôi','Bản thật dùng vị trí của máy. Demo giả định bạn đang ở TP HCM.'); }
   else if (d.action==='wrong'){ toast('✏️','Báo sai thông tin','Bản thật gửi góp ý tới tình nguyện viên phụ trách để kiểm tra lại.'); }
   else if (d.action==='direct'){ toast('🧭','Chỉ đường','Bản thật mở Google Maps tới khu vực bán, không phải địa chỉ nhà.'); }
   else if (d.case){ $('#toast').classList.remove('show'); openCase(+d.case); }
-  else if (d.fstatus){ state.filterStatus=d.fstatus; selectChip(b); refreshList(); }
+  else if (d.fstatus){
+    state.filterStatus = d.fstatus;
+    if (state.tab==='cases'){ state.shopOnly = false; widen(); syncCases(); } else { selectChip(b); refreshList(); }
+  }
   else if (d.fregion){ state.filterRegion=d.fregion; selectChip(b); refreshList(); }
-  else if (d.region){ state.filterRegion = state.filterRegion===d.region ? 'all' : d.region; if(d.region==='all') state.shopOnly=false; render(true); }
+  else if (d.region){
+    state.menu=false; state.place=null; state.near=false; state.filterRegion = d.region;
+    if (state.tab==='cases') syncCases(); else { state.tab='cases'; render(); }
+  }
   else if (d.news){ state.unread.delete(+d.news); b.classList.remove('unread'); updateChrome(); }
   else if (d.follow){
     const id=+d.follow, on=!state.follow.has(id);
@@ -635,7 +884,7 @@ setTimeout(hideSplash, REDUCED ? 300 : 1500);
 updateChrome();
 // Trang giới thiệu (khung ngoài) gửi lệnh để nhảy tới một màn hình
 function go(n){
-  hideSplash(); closeSheet(); state.filterRegion='all'; state.filterStatus='all'; state.shopOnly=false; state.q='';
+  hideSplash(); closeSheet(); resetCases();
   if (n==='map'){ state.tab='cases'; render(); }
   else if (n==='detail'){ state.tab='cases'; render(); openCase(11); }
   else if (n==='reg'){ state.tab='cases'; render(); state.reg={caseId:11, step:1, kind:null}; regSheet(); }
@@ -648,7 +897,12 @@ window.addEventListener('message', e=>{ if (e.data && typeof e.data.go==='string
 const shot = params.get('shot');
 if (shot){
   document.documentElement.classList.add('noanim'); hideSplash();
-  if (shot==='map'){ state.tab='cases'; state.filterRegion='hcm'; render(); }
+  // shot=map nhận thêm &region=btb, &place=Nghệ An, &near, &menu để chụp từng trạng thái bản đồ; &dark cho giao diện tối, &big cho chữ to;
+  // &fit để khung cao theo cửa sổ thay vì 420×860 (soát màn hình thấp); &fit=360 thì thêm bề ngang 360px
+  if (params.has('dark')) state.dark = true;
+  if (params.has('big')) state.big = true;
+  if (params.has('fit')) phone.style.cssText = `width:${+params.get('fit') ? +params.get('fit')+'px' : '100%'};max-width:none;height:100dvh`;
+  if (shot==='map'){ state.tab='cases'; state.near=params.has('near'); state.filterRegion=state.near?'hcm':params.get('region')||'all'; state.place=params.get('place'); state.menu=params.has('menu'); render(); if (state.place) setTimeout(showPeek, 300); }
   if (shot==='detail'){ openCase(11); sheet.scrollTop=150; }
   if (shot==='push'){ state.tab='me'; render(); main.scrollTop=330; toast('🔔','Hoàn cảnh cần giúp gấp · Nghệ An','Gia đình 5 người, nhà sập sau mưa lũ. Chạm để xem.',6); }
 }
